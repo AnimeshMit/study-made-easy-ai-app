@@ -1,0 +1,8 @@
+{
+  "name": "Study Made Easy AI",
+  "description": "Your personal AI college companion for attendance tracking, Kanban assignments, lecture PDF notes, adaptive practice, and exam readiness.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

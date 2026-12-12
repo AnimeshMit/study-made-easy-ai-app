@@ -1,0 +1,572 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Practice Questions — Study Made Easy AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="287edf1620c651b9===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'royal-blue': '#2563EB',
+        'purple-violet': '#7C3AED',
+        'cyan-accent': '#06B6D4',
+        'success': '#22C55E',
+        'on-success': '#002109',
+        'success-container': '#C5FFC9',
+        'on-success-container': '#002109',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'error': '#EF4444',
+        'on-error': '#410004',
+        'error-container': '#FFEDEB',
+        'on-error-container': '#68000A',
+        'primary-tint': '#EEF0FF',
+        'secondary-tint': '#F7EDFF',
+        'accent-tint': '#D8F6FF',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DBE1FF',
+        'light-on-primary-container': '#00174B',
+        'light-secondary': '#7C3AED',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EADDFF',
+        'light-on-secondary-container': '#25005A',
+        'light-accent': '#00687A',
+        'light-on-accent': '#FFFFFF',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E2E8F0',
+        'light-surface-container-high': '#CBD5E1',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#94A3B8',
+        'light-outline-variant': '#E2E8F0',
+        'light-success-text': '#006E2F',
+        'light-warning-text': '#855300',
+        'light-error-text': '#B91A24',
+        'dark-primary': '#618BFF',
+        'dark-on-primary': '#00174B',
+        'dark-primary-container': '#003EA8',
+        'dark-on-primary-container': '#DBE1FF',
+        'dark-secondary': '#BB9AFF',
+        'dark-on-secondary': '#25005A',
+        'dark-secondary-container': '#5A00C6',
+        'dark-on-secondary-container': '#EADDFF',
+        'dark-accent': '#4CD7F6',
+        'dark-on-accent': '#001F26',
+        'dark-background': '#0F172A',
+        'dark-on-background': '#F8FAFC',
+        'dark-surface': '#1E293B',
+        'dark-on-surface': '#F8FAFC',
+        'dark-surface-container-low': '#162032',
+        'dark-surface-container': '#263349',
+        'dark-surface-container-high': '#334155',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#334155',
+        'dark-success-text': '#4AE176',
+        'dark-warning-text': '#FFB95F',
+        'dark-error-text': '#FF8982',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '180ms',
+        'chart-fill': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'chart-fill': '80ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'chart-fill': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased">
+  <div class="min-h-screen flex relative">
+    <div id="sidebar-backdrop" class="fixed inset-0 z-40 bg-light-on-background/40 dark:bg-dark-background/60 backdrop-blur-sm lg:hidden" hidden></div>
+
+    <!-- Unified 15-Screen Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 min-h-screen bg-light-surface/90 dark:bg-dark-surface/90 backdrop-blur-xl border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between p-gutter-md transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-surface-enter ease-surface-enter shrink-0">
+      <div class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between px-gutter-sm py-gutter-xs">
+          <a href="../landing-page/LandingPage.html" class="flex items-center gap-gutter-sm">
+            <span class="w-9 h-9 rounded bg-gradient-to-br from-royal-blue to-purple-violet text-light-on-primary inline-flex items-center justify-center shadow-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+            </span>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface leading-tight">Study Made Easy</span>
+              <span class="font-label text-label-sm text-light-primary dark:text-dark-primary">AI Companion</span>
+            </div>
+          </a>
+          <button id="sidebar-close" type="button" aria-label="Close navigation" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <nav aria-label="App Navigation" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="px-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider">Overview</span>
+            <a href="../dashboard/Dashboard.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+              <span>Dashboard</span>
+            </a>
+            <a href="../ai-command-center/AICommandCenter.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">hub</span>
+              <span>AI Command Center</span>
+            </a>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="px-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider">AI &amp; Study</span>
+            <a href="../ai-assistant/AIStudyAssistant.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_awesome</span>
+              <span>AI Study Assistant</span>
+            </a>
+            <a href="../practice/PracticeQuestions.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">quiz</span>
+              <span>Practice Questions</span>
+            </a>
+            <a href="../practice/MockTests.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">timer</span>
+              <span>Mock Tests</span>
+            </a>
+            <a href="../practice/ResultsAnalytics.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">analytics</span>
+              <span>Results &amp; Analytics</span>
+            </a>
+            <a href="../notes/NotesModule.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">description</span>
+              <span>Notes &amp; PDF AI</span>
+            </a>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="px-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider">Academics</span>
+            <a href="../calendar/CalendarModule.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+              <span>Study Planner</span>
+            </a>
+            <a href="../assignments/AssignmentModule.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">view_kanban</span>
+              <span>Assignments</span>
+            </a>
+            <a href="../progress/ProgressDashboard.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">monitoring</span>
+              <span>Progress Dashboard</span>
+            </a>
+            <a href="../practice/Achievements.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">emoji_events</span>
+              <span>Achievements</span>
+            </a>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="px-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider">Account</span>
+            <a href="../profile/ProfilePage.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+              <span>Profile</span>
+            </a>
+            <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+              <span>Settings</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+      <div class="pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <a href="../auth/Authentication.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-lg">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+          <span>Sign Out</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Global Header with Breadcrumb, Search, Notifications, Theme, Avatar -->
+      <header class="sticky top-0 z-30 h-16 bg-light-surface/80 dark:bg-dark-surface/80 backdrop-blur-xl border-b border-light-outline-variant dark:border-dark-outline-variant px-gutter-md sm:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm flex-1 min-w-0">
+          <button id="sidebar-open" type="button" aria-label="Open navigation menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded bg-light-surface-container-low dark:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+          </button>
+          <nav aria-label="Breadcrumb" class="hidden md:flex items-center gap-1 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
+            <span>AI &amp; Study</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+            <span class="text-light-on-surface dark:text-dark-on-surface font-semibold">Practice Questions</span>
+          </nav>
+          <div class="relative hidden sm:flex items-center max-w-xs w-full ml-auto md:ml-4">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search topics, chapters..." aria-label="Search workspace" class="w-full min-h-10 pl-9 pr-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container text-body-md border border-transparent focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+          </div>
+        </div>
+        <div class="flex items-center gap-gutter-sm shrink-0 relative">
+          <button id="notif-btn" type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-10 h-10 rounded bg-light-surface-container-low dark:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-error-container text-on-error-container font-label text-label-sm flex items-center justify-center">2</span>
+          </button>
+          <div id="notif-panel" hidden class="absolute right-0 top-12 w-72 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant shadow-lg p-gutter-md z-50 space-y-gutter-xs">
+            <p class="font-title text-title-md">Notifications</p>
+            <div class="p-gutter-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm">Adaptive Practice unlocked Medium→Hard in Graph Algorithms.</div>
+            <div class="p-gutter-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm">12-day study streak active! Complete 10 more questions today.</div>
+          </div>
+          <button id="theme-toggle" type="button" aria-label="Toggle theme" class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-surface-container-low dark:bg-dark-surface-container">
+            <span id="theme-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+          </button>
+          <a href="../profile/ProfilePage.html" class="flex items-center gap-gutter-sm pl-gutter-xs pr-gutter-sm py-gutter-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCfNNI6FMSwB4SeDIS8jmR5lcZ6AdzTHdGJZK6q99y1NDgUmZyHohwmMxySFmK64C7_DOW69nXe6pBosiBc18-VY39qny0WnwCf0ltBS-xtUQkLS_hhd4VPd1FQCZirg9LLTpV567QPc1RKBBC1RSHY3iDNbjG0IlE7v6Z7GSgQiK4DGALDjMjOYDSfkf5LZjE5LWGyidnSTWVq7apjx7lEPzhDcXBf-LBi9ctvrG-SRzxwk64hA3DDXw" alt="Aarav Sharma" class="w-8 h-8 rounded-full object-cover" data-stitch-original-src="1f53ca53a95768bd===../../images/avatar_student.jpg">
+            <div class="hidden md:flex flex-col">
+              <span class="font-label text-label-md leading-tight">Aarav Sharma</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-tight">CS · Sem 5</span>
+            </div>
+          </a>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-md sm:p-gutter-lg lg:p-gutter-xl pb-28 max-w-7xl w-full mx-auto flex flex-col gap-gutter-lg">
+        <!-- Practice Overview Strip + Mode Tabs -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
+          <div>
+            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Practice Questions &amp; AI Generator</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Configure custom AI question sets and practice in an adaptive, distraction-free session.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-xs" role="tablist" aria-label="Practice Views">
+            <button type="button" data-p-tab="generator" role="tab" aria-selected="true" class="p-tab-btn px-gutter-md min-h-10 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">Question Generator</button>
+            <button type="button" data-p-tab="session" role="tab" aria-selected="false" class="p-tab-btn px-gutter-md min-h-10 rounded-full bg-light-surface/80 dark:bg-dark-surface/80 border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Live Practice Session</button>
+          </div>
+        </div>
+
+        <!-- Quick KPI Strip (from Practice Dashboard) -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          <article class="bg-light-surface/80 dark:bg-dark-surface/80 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-md shadow-sm">
+            <p class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Questions Solved</p>
+            <p class="font-headline text-headline-md tabular-nums mt-1">1,482</p>
+          </article>
+          <article class="bg-light-surface/80 dark:bg-dark-surface/80 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-md shadow-sm">
+            <p class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Accuracy</p>
+            <p class="font-headline text-headline-md text-light-success-text dark:text-dark-success-text tabular-nums mt-1">84.6%</p>
+          </article>
+          <article class="bg-light-surface/80 dark:bg-dark-surface/80 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-md shadow-sm">
+            <p class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Study Streak</p>
+            <p class="font-headline text-headline-md text-light-primary dark:text-dark-primary tabular-nums mt-1">12 Days</p>
+          </article>
+          <article class="bg-light-surface/80 dark:bg-dark-surface/80 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-md shadow-sm">
+            <p class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Adaptive Mode</p>
+            <p class="font-headline text-headline-md text-light-secondary dark:text-dark-secondary mt-1">Active</p>
+          </article>
+        </section>
+
+        <!-- PANEL 1: AI QUESTION GENERATOR -->
+        <section id="p-panel-generator" class="p-panel grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+          <form id="generator-form" class="lg:col-span-8 bg-light-surface/80 dark:bg-dark-surface/80 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <h2 class="font-headline text-headline-sm">Configure AI Practice Set</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">Subject</span>
+                <select class="min-h-11 px-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+                  <option>Data Structures &amp; Algorithms (CS-301)</option>
+                  <option>Operating Systems (CS-302)</option>
+                  <option>Engineering Physics (BS-PH101)</option>
+                  <option>Engineering Mathematics (BS-M101)</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">Chapter</span>
+                <select class="min-h-11 px-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+                  <option>Trees, Graphs &amp; Shortest Paths</option>
+                  <option>Dynamic Programming</option>
+                  <option>CPU Scheduling &amp; Deadlocks</option>
+                  <option>Wave Optics &amp; Interference</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">Difficulty</span>
+                <select class="min-h-11 px-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+                  <option>Adaptive (AI Auto-Adjust)</option>
+                  <option>Easy</option>
+                  <option>Medium</option>
+                  <option>Hard</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">Question Type</span>
+                <select class="min-h-11 px-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+                  <option>Multiple Choice (MCQ)</option>
+                  <option>Short Answer</option>
+                  <option>Numerical</option>
+                  <option>Mixed</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">Number of Questions</span>
+                <select class="min-h-11 px-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+                  <option>10 Questions</option>
+                  <option selected>20 Questions</option>
+                  <option>30 Questions</option>
+                  <option>50 Questions</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">Exam Pattern</span>
+                <select class="min-h-11 px-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+                  <option>MAKAUT University</option>
+                  <option>GATE CS</option>
+                  <option>Custom Syllabus</option>
+                </select>
+              </label>
+            </div>
+            <button type="button" id="start-generated-btn" class="w-full min-h-12 rounded bg-gradient-to-r from-royal-blue to-purple-violet text-light-on-primary font-label text-label-lg shadow-sm inline-flex items-center justify-center gap-gutter-sm hover:opacity-95">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_awesome</span>
+              <span>AI Generate Questions &amp; Start Session</span>
+            </button>
+          </form>
+
+          <aside class="lg:col-span-4 bg-light-surface/80 dark:bg-dark-surface/80 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <h2 class="font-headline text-headline-sm">Recent Practice Sets</h2>
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="p-gutter-sm rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container flex items-center justify-between gap-gutter-sm">
+                <div class="min-w-0">
+                  <p class="font-title text-title-md truncate">Graphs &amp; Dijkstra</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">20 MCQs · 85% accuracy</p>
+                </div>
+                <button type="button" class="jump-session-btn px-gutter-sm min-h-9 rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm shrink-0">Resume</button>
+              </div>
+              <div class="p-gutter-sm rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container flex items-center justify-between gap-gutter-sm">
+                <div class="min-w-0">
+                  <p class="font-title text-title-md truncate">OS Deadlock Avoidance</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">15 MCQs · 78% accuracy</p>
+                </div>
+                <button type="button" class="jump-session-btn px-gutter-sm min-h-9 rounded bg-light-surface-container dark:bg-dark-surface-container-high font-label text-label-sm shrink-0">Retry</button>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <!-- PANEL 2: LIVE PRACTICE SESSION -->
+        <section id="p-panel-session" hidden class="p-panel grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+          <div class="lg:col-span-8 bg-light-surface/85 dark:bg-dark-surface/85 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-lg">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="px-gutter-sm py-1 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm tabular-nums">Question <span id="q-num">4</span> / 20</span>
+                <span id="diff-badge" class="px-gutter-sm py-1 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm">Medium · Adaptive</span>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <span class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container font-label text-label-sm tabular-nums">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">timer</span>
+                  <span>14:22</span>
+                </span>
+                <button type="button" id="bookmark-btn" aria-label="Bookmark question" class="w-9 h-9 rounded bg-light-surface-container-low dark:bg-dark-surface-container inline-flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bookmark</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="w-full h-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
+              <div class="h-full w-1/4 bg-gradient-to-r from-royal-blue to-purple-violet rounded-full"></div>
+            </div>
+
+            <p id="q-text" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface text-pretty">
+              What is the worst-case time complexity of Dijkstra&#39;s shortest path algorithm when implemented using a binary min-heap on a graph with V vertices and E edges?
+            </p>
+
+            <div class="flex flex-col gap-gutter-sm" id="session-options">
+              <button type="button" data-correct="false" class="sess-opt text-left p-gutter-md rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 hover:border-light-primary font-body text-body-md">A. O(V²)</button>
+              <button type="button" data-correct="true" class="sess-opt text-left p-gutter-md rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 hover:border-light-primary font-body text-body-md">B. O((V + E) log V)</button>
+              <button type="button" data-correct="false" class="sess-opt text-left p-gutter-md rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 hover:border-light-primary font-body text-body-md">C. O(V · E)</button>
+              <button type="button" data-correct="false" class="sess-opt text-left p-gutter-md rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 hover:border-light-primary font-body text-body-md">D. O(E log E + V²)</button>
+            </div>
+
+            <div id="ai-hint-box" hidden class="p-gutter-md rounded-lg bg-light-secondary-container/50 dark:bg-dark-secondary-container/40 text-body-sm">
+              <strong>AI Hint:</strong> Each extract-min takes O(log V) across V vertices, and each edge relaxation updates the heap in O(log V).
+            </div>
+
+            <div id="explanation-panel" hidden class="p-gutter-md rounded-lg bg-success-container/70 text-on-success-container text-body-sm">
+              <strong>Explanation:</strong> With an adjacency list and binary heap, extract-min runs V times (O(V log V)) and decrease-key runs at most E times (O(E log V)), giving O((V + E) log V).
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <div class="flex items-center gap-gutter-xs">
+                <button type="button" class="px-gutter-md min-h-10 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Previous</button>
+                <button type="button" class="px-gutter-md min-h-10 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Skip</button>
+                <button type="button" id="show-hint-btn" class="px-gutter-md min-h-10 rounded bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-md">AI Hint</button>
+              </div>
+              <div class="flex items-center gap-gutter-xs">
+                <button type="button" id="check-answer-btn" class="px-gutter-md min-h-10 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">Check &amp; Explain</button>
+                <a href="../practice/ResultsAnalytics.html" class="px-gutter-md min-h-10 rounded bg-success-container text-on-success-container font-label text-label-md inline-flex items-center">Submit Set</a>
+              </div>
+            </div>
+          </div>
+
+          <aside class="lg:col-span-4 bg-light-surface/80 dark:bg-dark-surface/80 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <h2 class="font-headline text-headline-sm">Adaptive Difficulty Engine</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Answer 3 consecutive questions accurately to step up to Hard, or get instant revision tips if you miss two.</p>
+            <div class="p-gutter-sm rounded-lg bg-light-primary-container/50 dark:bg-dark-primary-container/40 text-body-sm">
+              Current Streak: <strong class="tabular-nums">2 / 3</strong> toward Hard level.
+            </div>
+          </aside>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Floating AI Assistant -->
+  <div id="floating-ai-root" class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-gutter-sm">
+    <div id="floating-ai-window" hidden class="w-[calc(100vw-2.5rem)] sm:w-[376px] rounded-xl bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-xl border border-light-outline-variant/60 dark:border-dark-outline-variant/60 shadow-lg overflow-hidden">
+      <div class="p-gutter-md bg-gradient-to-r from-royal-blue to-purple-violet text-light-on-primary flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <div class="w-9 h-9 rounded-full bg-light-surface text-light-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]">smart_toy</span>
+          </div>
+          <div class="min-w-0">
+            <p class="font-title text-title-md leading-tight truncate">AI Study Assistant</p>
+            <p class="font-label text-label-sm opacity-90 truncate">Context: Practice Questions</p>
+          </div>
+        </div>
+        <button type="button" id="floating-ai-close" class="min-w-9 min-h-9 rounded-full bg-light-surface text-light-primary flex items-center justify-center" aria-label="Close AI Assistant">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div class="p-gutter-md space-y-gutter-sm">
+        <p class="p-gutter-sm rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm">Need easier questions, 20 more MCQs, or a step-by-step explanation?</p>
+        <div class="flex flex-wrap gap-gutter-xs">
+          <button type="button" class="ai-ctx-chip min-h-9 px-gutter-sm py-1.5 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm">Need easier questions?</button>
+          <button type="button" class="ai-ctx-chip min-h-9 px-gutter-sm py-1.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm">Generate 20 more MCQs</button>
+          <button type="button" class="ai-ctx-chip min-h-9 px-gutter-sm py-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high font-label text-label-sm">Explain this answer</button>
+        </div>
+        <div id="floating-ai-reply" hidden class="p-gutter-sm rounded-lg bg-light-primary-container/60 dark:bg-dark-primary-container/50 text-body-sm"></div>
+      </div>
+    </div>
+    <button type="button" id="floating-ai-fab" class="relative w-14 h-14 rounded-full bg-gradient-to-br from-royal-blue to-purple-violet text-light-on-primary shadow-lg flex items-center justify-center hover:scale-105 transition-transform" aria-label="Open AI Study Assistant">
+      <span class="absolute inset-0 rounded-full bg-royal-blue/35 animate-ping"></span>
+      <span class="material-symbols-outlined text-[26px] relative">smart_toy</span>
+      <span class="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-error-container text-on-error-container border border-error/40 font-label text-label-sm flex items-center justify-center">1</span>
+    </button>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      try { if (localStorage.getItem('sme-theme') === 'dark') { root.classList.add('dark'); themeIcon.textContent = 'light_mode'; } } catch (e) {}
+      themeBtn.addEventListener('click', function () {
+        const isDark = root.classList.toggle('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        try { localStorage.setItem('sme-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      });
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      document.getElementById('sidebar-open').addEventListener('click', function () { sidebar.classList.remove('-translate-x-full'); backdrop.hidden = false; });
+      function closeSidebar() { sidebar.classList.add('-translate-x-full'); backdrop.hidden = true; }
+      document.getElementById('sidebar-close').addEventListener('click', closeSidebar);
+      backdrop.addEventListener('click', closeSidebar);
+      document.getElementById('notif-btn').addEventListener('click', function () {
+        const p = document.getElementById('notif-panel'); p.hidden = !p.hidden;
+      });
+
+      const pTabs = document.querySelectorAll('.p-tab-btn');
+      const pPanels = document.querySelectorAll('.p-panel');
+      function switchPTab(target) {
+        pTabs.forEach(function (b) {
+          const active = b.getAttribute('data-p-tab') === target;
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+          b.className = active
+            ? 'p-tab-btn px-gutter-md min-h-10 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md'
+            : 'p-tab-btn px-gutter-md min-h-10 rounded-full bg-light-surface/80 dark:bg-dark-surface/80 border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md';
+        });
+        pPanels.forEach(function (p) { p.hidden = p.id !== 'p-panel-' + target; });
+      }
+      pTabs.forEach(function (b) { b.addEventListener('click', function () { switchPTab(b.getAttribute('data-p-tab')); }); });
+      document.getElementById('start-generated-btn').addEventListener('click', function () { switchPTab('session'); });
+      document.querySelectorAll('.jump-session-btn').forEach(function (b) { b.addEventListener('click', function () { switchPTab('session'); }); });
+
+      document.getElementById('show-hint-btn').addEventListener('click', function () {
+        document.getElementById('ai-hint-box').hidden = false;
+      });
+      document.getElementById('check-answer-btn').addEventListener('click', function () {
+        document.getElementById('explanation-panel').hidden = false;
+      });
+      document.querySelectorAll('.sess-opt').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.sess-opt').forEach(function (o) { o.classList.remove('border-light-primary', 'bg-light-primary-container/40'); });
+          btn.classList.add('border-light-primary', 'bg-light-primary-container/40');
+        });
+      });
+
+      const fab = document.getElementById('floating-ai-fab');
+      const win = document.getElementById('floating-ai-window');
+      const replyEl = document.getElementById('floating-ai-reply');
+      fab.addEventListener('click', function () { win.hidden = !win.hidden; });
+      document.getElementById('floating-ai-close').addEventListener('click', function () { win.hidden = true; });
+      document.querySelectorAll('.ai-ctx-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          replyEl.hidden = false;
+          replyEl.textContent = 'AI Assistant: Applying "' + chip.textContent + '" to your practice session.';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

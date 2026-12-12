@@ -1,0 +1,477 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Authentication — Study Made Easy AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="287edf1620c651b9===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'royal-blue': '#2563EB',
+        'purple-violet': '#7C3AED',
+        'cyan-accent': '#06B6D4',
+        'success': '#22C55E',
+        'on-success': '#002109',
+        'success-container': '#C5FFC9',
+        'on-success-container': '#002109',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'error': '#EF4444',
+        'on-error': '#410004',
+        'error-container': '#FFEDEB',
+        'on-error-container': '#68000A',
+        'primary-tint': '#EEF0FF',
+        'secondary-tint': '#F7EDFF',
+        'accent-tint': '#D8F6FF',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DBE1FF',
+        'light-on-primary-container': '#00174B',
+        'light-secondary': '#7C3AED',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EADDFF',
+        'light-on-secondary-container': '#25005A',
+        'light-accent': '#00687A',
+        'light-on-accent': '#FFFFFF',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E2E8F0',
+        'light-surface-container-high': '#CBD5E1',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#94A3B8',
+        'light-outline-variant': '#E2E8F0',
+        'light-success-text': '#006E2F',
+        'light-warning-text': '#855300',
+        'light-error-text': '#B91A24',
+        'dark-primary': '#618BFF',
+        'dark-on-primary': '#00174B',
+        'dark-primary-container': '#003EA8',
+        'dark-on-primary-container': '#DBE1FF',
+        'dark-secondary': '#BB9AFF',
+        'dark-on-secondary': '#25005A',
+        'dark-secondary-container': '#5A00C6',
+        'dark-on-secondary-container': '#EADDFF',
+        'dark-accent': '#4CD7F6',
+        'dark-on-accent': '#001F26',
+        'dark-background': '#0F172A',
+        'dark-on-background': '#F8FAFC',
+        'dark-surface': '#1E293B',
+        'dark-on-surface': '#F8FAFC',
+        'dark-surface-container-low': '#162032',
+        'dark-surface-container': '#263349',
+        'dark-surface-container-high': '#334155',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#334155',
+        'dark-success-text': '#4AE176',
+        'dark-warning-text': '#FFB95F',
+        'dark-error-text': '#FF8982',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '180ms',
+        'chart-fill': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'chart-fill': '80ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'chart-fill': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in-view { animation: fadeUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  </style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- Global Public Top Bar -->
+    <header class="sticky top-0 z-30 h-16 bg-light-surface/80 dark:bg-dark-surface/80 backdrop-blur-xl border-b border-light-outline-variant dark:border-dark-outline-variant px-gutter-md sm:px-gutter-lg">
+      <div class="max-w-7xl h-full mx-auto flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <a href="../landing-page/LandingPage.html" class="flex items-center gap-gutter-sm shrink-0">
+            <span class="w-9 h-9 rounded bg-gradient-to-br from-royal-blue to-purple-violet text-light-on-primary inline-flex items-center justify-center shadow-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+            </span>
+            <span class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Study Made Easy AI</span>
+          </a>
+          <nav aria-label="Breadcrumb" class="hidden sm:flex items-center gap-1 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+            <span class="text-light-on-surface dark:text-dark-on-surface">Authentication</span>
+          </nav>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../landing-page/LandingPage.html" class="hidden sm:inline-flex items-center gap-1 px-gutter-md min-h-10 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span>Back to Home</span>
+          </a>
+          <button id="theme-toggle" type="button" aria-label="Toggle theme" class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface">
+            <span id="theme-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-gutter-md sm:px-gutter-lg py-gutter-xl pb-28 flex items-center">
+      <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+        <!-- Left Illustration & Feature Trust Panel -->
+        <section class="hidden lg:flex lg:col-span-6 flex-col gap-gutter-lg bg-light-surface/80 dark:bg-dark-surface/80 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-xl shadow-md fade-in-view">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBmVn1wn6hjVxwK5f19iZI183WXxDW9wfuiBEc6nNKphoE83yqdlS2_4DCjxRn242gai_NuEHGg_YiI4ZF38bmHa-Azgsl9OIM7rHoq728Q-GQywUyvSpUfALSkvff_Ftsqq8r_MxEbvZFaiRjMaTMAMBpCFt_LnP_kKfPIx8hVUI_pv0olh6s_rgu3PCyCqUc07XXnoCkbL28LFHc250Ar77h6Nj-d0aS6tTQgazeRgGZ1try6XSdSnzkdgQ" alt="Study Made Easy AI workspace illustration" class="w-full h-72 object-cover rounded-lg" data-stitch-original-src="efc6a2948bbba704===../../images/auth_illustration.jpg">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="self-start px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm">Your Personal AI College Companion</span>
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface text-balance" data-design-text-token="headline-md">One workspace for every lecture, quiz, and exam</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">Sync your attendance streaks, AI-generated flashcards, adaptive mock tests, and semester planner across desktop, tablet, and phone.</p>
+          </div>
+          <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <div>
+              <p class="font-headline text-title-md text-light-primary dark:text-dark-primary tabular-nums">50K+</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Active Students</p>
+            </div>
+            <div>
+              <p class="font-headline text-title-md text-light-secondary dark:text-dark-secondary tabular-nums">94%</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Exam Readiness</p>
+            </div>
+            <div>
+              <p class="font-headline text-title-md text-light-accent dark:text-dark-accent tabular-nums">24/7</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">AI Doubt Solver</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Unified Authentication Card (Login + Register + Forgot Password) -->
+        <section class="lg:col-span-6">
+          <div class="bg-light-surface/90 dark:bg-dark-surface/90 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-lg sm:p-gutter-xl shadow-lg flex flex-col gap-gutter-lg max-w-md mx-auto w-full fade-in-view">
+            <!-- Mode Switcher Tabs -->
+            <div class="grid grid-cols-3 gap-gutter-xs p-1 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container" role="tablist" aria-label="Authentication mode">
+              <button type="button" data-auth-tab="login" role="tab" aria-selected="true" class="auth-tab-btn min-h-10 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">Sign In</button>
+              <button type="button" data-auth-tab="register" role="tab" aria-selected="false" class="auth-tab-btn min-h-10 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md">Register</button>
+              <button type="button" data-auth-tab="forgot" role="tab" aria-selected="false" class="auth-tab-btn min-h-10 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md">Reset</button>
+            </div>
+
+            <!-- PANEL 1: LOGIN -->
+            <div id="auth-panel-login" class="auth-panel flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">Welcome back</h1>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Sign in to Your Personal AI College Companion.</p>
+              </div>
+
+              <a href="../dashboard/Dashboard.html" class="w-full min-h-11 px-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+                <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">account_circle</span>
+                <span>Continue with Google</span>
+              </a>
+
+              <div class="flex items-center gap-gutter-md">
+                <div class="h-px flex-1 bg-light-outline-variant dark:bg-dark-outline-variant"></div>
+                <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">or sign in with email</span>
+                <div class="h-px flex-1 bg-light-outline-variant dark:bg-dark-outline-variant"></div>
+              </div>
+
+              <form id="login-form" action="../dashboard/Dashboard.html" novalidate class="flex flex-col gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">University Email</span>
+                  <div class="relative flex items-center">
+                    <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">mail</span>
+                    <input id="login-email" type="email" required value="aarav.sharma@university.edu" placeholder="aarav.sharma@university.edu" class="w-full min-h-11 pl-10 pr-gutter-md rounded bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+                  </div>
+                </label>
+
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Password</span>
+                  <div class="relative flex items-center">
+                    <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">lock</span>
+                    <input id="login-password" type="password" required minlength="6" value="••••••••" placeholder="Enter your password" class="w-full min-h-11 pl-10 pr-10 rounded bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+                    <button type="button" id="toggle-login-pw" aria-label="Show password" class="absolute right-3 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface">
+                      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+                    </button>
+                  </div>
+                </label>
+
+                <div id="login-validation" hidden class="p-gutter-sm rounded bg-error-container text-on-error-container font-body text-body-sm"></div>
+
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                    <input type="checkbox" checked class="rounded border-light-outline dark:border-dark-outline text-light-primary focus:ring-light-primary">
+                    <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Remember me</span>
+                  </label>
+                  <button type="button" data-jump-auth="forgot" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Forgot password?</button>
+                </div>
+
+                <button type="submit" class="w-full min-h-12 rounded bg-gradient-to-r from-royal-blue to-purple-violet text-light-on-primary font-label text-label-lg shadow-sm hover:opacity-95 active:scale-[0.98] transition-transform duration-state-change">
+                  Sign In to Dashboard
+                </button>
+              </form>
+            </div>
+
+            <!-- PANEL 2: REGISTER -->
+            <div id="auth-panel-register" hidden class="auth-panel flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Create account</h1>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Start organizing classes, notes, and AI mock tests in seconds.</p>
+              </div>
+
+              <a href="../dashboard/Dashboard.html" class="w-full min-h-11 px-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+                <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">account_circle</span>
+                <span>Sign up with Google</span>
+              </a>
+
+              <form id="register-form" action="../dashboard/Dashboard.html" novalidate class="flex flex-col gap-gutter-sm">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md">Full Name</span>
+                  <input id="reg-name" type="text" required placeholder="Aarav Sharma" class="w-full min-h-11 px-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+                </label>
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md">University Email</span>
+                  <input id="reg-email" type="email" required placeholder="aarav.sharma@university.edu" class="w-full min-h-11 px-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+                </label>
+                <div class="grid grid-cols-2 gap-gutter-sm">
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md">Branch</span>
+                    <select class="w-full min-h-11 px-gutter-sm rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+                      <option>Computer Science</option>
+                      <option>Electronics (ECE)</option>
+                      <option>Mechanical</option>
+                      <option>Information Tech</option>
+                    </select>
+                  </label>
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md">Semester</span>
+                    <select class="w-full min-h-11 px-gutter-sm rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+                      <option>Semester 5</option>
+                      <option>Semester 1</option>
+                      <option>Semester 3</option>
+                      <option>Semester 7</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md">Password</span>
+                    <input id="reg-pw" type="password" required minlength="8" placeholder="Min 8 chars" class="w-full min-h-11 px-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+                  </label>
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md">Confirm Password</span>
+                    <input id="reg-pw2" type="password" required minlength="8" placeholder="Repeat password" class="w-full min-h-11 px-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+                  </label>
+                </div>
+                <div id="reg-validation" hidden class="p-gutter-sm rounded bg-error-container text-on-error-container font-body text-body-sm"></div>
+                <button type="submit" class="w-full min-h-12 mt-1 rounded bg-gradient-to-r from-royal-blue to-purple-violet text-light-on-primary font-label text-label-lg shadow-sm hover:opacity-95">
+                  Create Student Account
+                </button>
+              </form>
+            </div>
+
+            <!-- PANEL 3: FORGOT PASSWORD -->
+            <div id="auth-panel-forgot" hidden class="auth-panel flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Reset password</h1>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Enter your university email and we will send a 6-digit verification link.</p>
+              </div>
+
+              <form id="forgot-form" class="flex flex-col gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md">University Email</span>
+                  <div class="relative flex items-center">
+                    <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">mail</span>
+                    <input id="forgot-email" type="email" required placeholder="aarav.sharma@university.edu" class="w-full min-h-11 pl-10 pr-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+                  </div>
+                </label>
+                <div id="forgot-feedback" hidden class="p-gutter-sm rounded bg-success-container text-on-success-container font-body text-body-sm"></div>
+                <button type="submit" class="w-full min-h-12 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg shadow-sm hover:opacity-95">
+                  Send Reset Link
+                </button>
+              </form>
+
+              <button type="button" data-jump-auth="login" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline self-center">
+                Back to Sign In
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Floating AI Assistant -->
+  <div id="floating-ai-root" class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-gutter-sm">
+    <div id="floating-ai-window" hidden class="w-[calc(100vw-2.5rem)] sm:w-[376px] rounded-xl bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-xl border border-light-outline-variant/60 dark:border-dark-outline-variant/60 shadow-lg overflow-hidden">
+      <div class="p-gutter-md bg-gradient-to-r from-royal-blue to-purple-violet text-light-on-primary flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <div class="w-9 h-9 rounded-full bg-light-surface text-light-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]">smart_toy</span>
+          </div>
+          <div class="min-w-0">
+            <p class="font-title text-title-md leading-tight truncate">AI Study Assistant</p>
+            <p class="font-label text-label-sm opacity-90 truncate">Context: Authentication</p>
+          </div>
+        </div>
+        <button type="button" id="floating-ai-close" class="min-w-9 min-h-9 rounded-full bg-light-surface text-light-primary flex items-center justify-center" aria-label="Close AI Assistant">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div class="p-gutter-md space-y-gutter-sm">
+        <p class="p-gutter-sm rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm">Need help signing in with your university Google account or resetting your password?</p>
+        <div class="flex flex-wrap gap-gutter-xs">
+          <button type="button" class="ai-ctx-chip min-h-9 px-gutter-sm py-1.5 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm">Campus SSO help</button>
+          <button type="button" class="ai-ctx-chip min-h-9 px-gutter-sm py-1.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm">Reset password steps</button>
+        </div>
+        <div id="floating-ai-reply" hidden class="p-gutter-sm rounded-lg bg-light-primary-container/60 dark:bg-dark-primary-container/50 text-body-sm"></div>
+      </div>
+    </div>
+    <button type="button" id="floating-ai-fab" class="relative w-14 h-14 rounded-full bg-gradient-to-br from-royal-blue to-purple-violet text-light-on-primary shadow-lg flex items-center justify-center hover:scale-105 transition-transform" aria-label="Open AI Study Assistant">
+      <span class="absolute inset-0 rounded-full bg-royal-blue/35 animate-ping"></span>
+      <span class="material-symbols-outlined text-[26px] relative">smart_toy</span>
+      <span class="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-error-container text-on-error-container border border-error/40 font-label text-label-sm flex items-center justify-center">1</span>
+    </button>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      try { if (localStorage.getItem('sme-theme') === 'dark') { root.classList.add('dark'); themeIcon.textContent = 'light_mode'; } } catch (e) {}
+      themeBtn.addEventListener('click', function () {
+        const isDark = root.classList.toggle('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        try { localStorage.setItem('sme-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      });
+
+      const tabBtns = document.querySelectorAll('.auth-tab-btn');
+      const panels = document.querySelectorAll('.auth-panel');
+      function switchAuthTab(target) {
+        tabBtns.forEach(function (b) {
+          const active = b.getAttribute('data-auth-tab') === target;
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+          b.className = active
+            ? 'auth-tab-btn min-h-10 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md'
+            : 'auth-tab-btn min-h-10 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md';
+        });
+        panels.forEach(function (p) { p.hidden = p.id !== 'auth-panel-' + target; });
+      }
+      tabBtns.forEach(function (b) {
+        b.addEventListener('click', function () { switchAuthTab(b.getAttribute('data-auth-tab')); });
+      });
+      document.querySelectorAll('[data-jump-auth]').forEach(function (btn) {
+        btn.addEventListener('click', function () { switchAuthTab(btn.getAttribute('data-jump-auth')); });
+      });
+
+      const pwBtn = document.getElementById('toggle-login-pw');
+      const pwInput = document.getElementById('login-password');
+      pwBtn.addEventListener('click', function () {
+        const isPw = pwInput.type === 'password';
+        pwInput.type = isPw ? 'text' : 'password';
+        pwBtn.querySelector('span').textContent = isPw ? 'visibility_off' : 'visibility';
+      });
+
+      document.getElementById('login-form').addEventListener('submit', function (e) {
+        const email = document.getElementById('login-email').value.trim();
+        const pw = pwInput.value;
+        const err = document.getElementById('login-validation');
+        if (!email.includes('@') || pw.length < 6) {
+          e.preventDefault();
+          err.hidden = false;
+          err.textContent = 'Please enter a valid university email and a password of at least 6 characters.';
+        }
+      });
+
+      document.getElementById('register-form').addEventListener('submit', function (e) {
+        const p1 = document.getElementById('reg-pw').value;
+        const p2 = document.getElementById('reg-pw2').value;
+        const err = document.getElementById('reg-validation');
+        if (p1.length < 8 || p1 !== p2) {
+          e.preventDefault();
+          err.hidden = false;
+          err.textContent = p1 !== p2 ? 'Passwords do not match.' : 'Password must be at least 8 characters.';
+        }
+      });
+
+      document.getElementById('forgot-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const email = document.getElementById('forgot-email').value.trim();
+        const fb = document.getElementById('forgot-feedback');
+        fb.hidden = false;
+        fb.textContent = 'Reset link sent to ' + (email || 'your university inbox') + '. Check your spam folder if it does not arrive within 2 minutes.';
+      });
+
+      const fab = document.getElementById('floating-ai-fab');
+      const win = document.getElementById('floating-ai-window');
+      const replyEl = document.getElementById('floating-ai-reply');
+      fab.addEventListener('click', function () { win.hidden = !win.hidden; });
+      document.getElementById('floating-ai-close').addEventListener('click', function () { win.hidden = true; });
+      document.querySelectorAll('.ai-ctx-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          replyEl.hidden = false;
+          replyEl.textContent = 'AI Assistant: Use your .edu email or Google Sign-In to sync your campus timetable automatically.';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

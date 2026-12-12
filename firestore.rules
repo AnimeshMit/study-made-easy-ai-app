@@ -1,0 +1,424 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function hasValidCreateTimestamps(data) {
+      return data.createdAt == request.time && data.updatedAt == request.time;
+    }
+
+    function hasValidUpdateTimestamps(data, prev) {
+      return data.createdAt == prev.createdAt && data.updatedAt == request.time;
+    }
+
+    // Master Gate: verify parent user profile exists and belongs to caller
+    function hasParentUser(userId) {
+      return isOwner(userId)
+        && exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    // Atomic Master Gate for batched create operations alongside /users/{userId}
+    function hasParentUserAtomic(userId) {
+      return isOwner(userId)
+        && existsAfter(/databases/$(database)/documents/users/$(userId))
+        && getAfter(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    // 3. Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'branch', 'semester', 'rollNumber', 'avatarUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'branch', 'semester', 'rollNumber', 'avatarUrl', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isBoundedString(data.name, 1, 100)
+        && isBoundedString(data.email, 3, 200)
+        && isBoundedString(data.branch, 1, 120)
+        && isBoundedString(data.semester, 1, 40)
+        && isBoundedString(data.rollNumber, 1, 40)
+        && isBoundedString(data.avatarUrl, 0, 1000);
+    }
+
+    function isValidWorkspaceSummary(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'questionsSolved', 'overallAccuracy', 'streakDays', 'xp',
+          'activeNoteId', 'activePracticeTitle', 'seeded', 'settings',
+          'attendance', 'latestResult', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'questionsSolved', 'overallAccuracy', 'streakDays', 'xp',
+          'activeNoteId', 'activePracticeTitle', 'seeded', 'settings',
+          'attendance', 'latestResult', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.questionsSolved is int && data.questionsSolved >= 0 && data.questionsSolved <= 1000000
+        && data.overallAccuracy is number && data.overallAccuracy >= 0 && data.overallAccuracy <= 100
+        && data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 3650
+        && data.xp is int && data.xp >= 0 && data.xp <= 1000000
+        && isBoundedString(data.activeNoteId, 0, 128)
+        && isBoundedString(data.activePracticeTitle, 0, 160)
+        && data.seeded is bool
+        && data.settings is map
+        && data.settings.keys().hasAll(['lowAttendanceAlerts', 'assignmentReminders', 'weeklyDigest', 'googleConnected', 'githubConnected', 'excludePdfsFromTraining'])
+        && data.settings.keys().hasOnly(['lowAttendanceAlerts', 'assignmentReminders', 'weeklyDigest', 'googleConnected', 'githubConnected', 'excludePdfsFromTraining'])
+        && data.settings.lowAttendanceAlerts is bool
+        && data.settings.assignmentReminders is bool
+        && data.settings.weeklyDigest is bool
+        && data.settings.googleConnected is bool
+        && data.settings.githubConnected is bool
+        && data.settings.excludePdfsFromTraining is bool
+        && data.attendance is list && data.attendance.size() <= 12
+        && (data.attendance.size() == 0 || data.attendance[0] is map)
+        && data.latestResult is map
+        && isBoundedString(data.latestResult.testTitle, 1, 180)
+        && isBoundedString(data.latestResult.completedDate, 1, 40)
+        && data.latestResult.score is number && data.latestResult.score >= 0 && data.latestResult.score <= 1000
+        && data.latestResult.maxScore is number && data.latestResult.maxScore >= 1 && data.latestResult.maxScore <= 1000;
+    }
+
+    function isValidAssignment(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'description', 'subjectCode', 'subjectLabel', 'priority', 'dueLabel', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'description', 'subjectCode', 'subjectLabel', 'priority', 'dueLabel', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isBoundedString(data.title, 1, 160)
+        && isBoundedString(data.description, 0, 600)
+        && isBoundedString(data.subjectCode, 1, 24)
+        && isBoundedString(data.subjectLabel, 1, 60)
+        && data.priority in ['High Priority', 'Medium', 'Low']
+        && isBoundedString(data.dueLabel, 1, 60)
+        && data.status in ['pending', 'in_progress', 'completed'];
+    }
+
+    function isValidPlannerEvent(data, userId) {
+      return data.keys().hasAll(['ownerId', 'day', 'title', 'shortLabel', 'type', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'day', 'title', 'shortLabel', 'type', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.day is int && data.day >= 1 && data.day <= 31
+        && isBoundedString(data.title, 1, 160)
+        && isBoundedString(data.shortLabel, 1, 40)
+        && data.type in ['exam', 'deadline', 'holiday', 'study'];
+    }
+
+    function isValidStudyGoal(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'cadence', 'completed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'cadence', 'completed', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isBoundedString(data.title, 1, 160)
+        && data.cadence in ['Daily', 'Weekly']
+        && data.completed is bool;
+    }
+
+    function isValidNoteDocument(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'subtitle', 'subject', 'readTimeMinutes', 'executiveSummary',
+          'summaryHighlights', 'keyPoints', 'formulas', 'flashcards', 'quiz', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'subtitle', 'subject', 'readTimeMinutes', 'executiveSummary',
+          'summaryHighlights', 'keyPoints', 'formulas', 'flashcards', 'quiz', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isBoundedString(data.title, 1, 180)
+        && isBoundedString(data.subtitle, 0, 240)
+        && isBoundedString(data.subject, 1, 80)
+        && data.readTimeMinutes is int && data.readTimeMinutes >= 1 && data.readTimeMinutes <= 600
+        && isBoundedString(data.executiveSummary, 1, 4000)
+        && data.summaryHighlights is list && data.summaryHighlights.size() <= 20
+        && (data.summaryHighlights.size() == 0 || data.summaryHighlights[0] is string)
+        && data.keyPoints is list && data.keyPoints.size() <= 20
+        && (data.keyPoints.size() == 0 || data.keyPoints[0] is map)
+        && data.formulas is list && data.formulas.size() <= 20
+        && (data.formulas.size() == 0 || data.formulas[0] is map)
+        && data.flashcards is list && data.flashcards.size() <= 30
+        && (data.flashcards.size() == 0 || data.flashcards[0] is map)
+        && data.quiz is list && data.quiz.size() <= 20
+        && (data.quiz.size() == 0 || data.quiz[0] is map);
+    }
+
+    function isValidPracticeSet(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'subject', 'count', 'accuracy', 'questions', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'subject', 'count', 'accuracy', 'questions', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isBoundedString(data.title, 1, 160)
+        && isBoundedString(data.subject, 1, 100)
+        && data.count is int && data.count >= 1 && data.count <= 50
+        && data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100
+        && data.questions is list && data.questions.size() <= 25
+        && (data.questions.size() == 0 || data.questions[0] is map);
+    }
+
+    function isValidMockTest(data, userId) {
+      return data.keys().hasAll(['ownerId', 'code', 'title', 'difficulty', 'questionCount', 'durationMinutes', 'pattern', 'questions', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'code', 'title', 'difficulty', 'questionCount', 'durationMinutes', 'pattern', 'score', 'timeTaken', 'completedDate', 'questions', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isBoundedString(data.code, 1, 32)
+        && isBoundedString(data.title, 1, 160)
+        && data.difficulty in ['Medium', 'Hard', 'Completed']
+        && data.questionCount is int && data.questionCount >= 1 && data.questionCount <= 100
+        && data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 300
+        && isBoundedString(data.pattern, 0, 80)
+        && (!('score' in data) || (data.score is number && data.score >= 0 && data.score <= 100))
+        && (!('timeTaken' in data) || isBoundedString(data.timeTaken, 0, 40))
+        && (!('completedDate' in data) || isBoundedString(data.completedDate, 0, 40))
+        && data.questions is list && data.questions.size() <= 50
+        && (data.questions.size() == 0 || data.questions[0] is map);
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.keys().hasAll(['ownerId', 'role', 'content', 'timestamp', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'role', 'content', 'timestamp', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.role in ['user', 'assistant']
+        && isBoundedString(data.content, 1, 8000)
+        && isBoundedString(data.timestamp, 1, 40);
+    }
+
+    function isValidLeaderboardEntry(data, entryId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'academicTag', 'xp', 'streakDays', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'academicTag', 'xp', 'streakDays', 'isPublic', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == entryId
+        && isBoundedString(data.displayName, 1, 80)
+        && isBoundedString(data.academicTag, 1, 80)
+        && data.xp is int && data.xp >= 0 && data.xp <= 1000000
+        && data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 3650
+        && data.isPublic is bool;
+    }
+
+    // 4. Collection Rules
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && hasValidCreateTimestamps(incoming());
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && hasValidUpdateTimestamps(incoming(), existing())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'branch', 'semester', 'rollNumber', 'avatarUrl', 'updatedAt']);
+      allow delete: if isValidId(userId) && isVerifiedUser() && isOwner(userId);
+
+      // Single workspace summary doc: /users/{userId}/workspace/summary
+      match /workspace/summary {
+        allow get: if hasParentUser(userId);
+        allow list: if false;
+        allow create: if isVerifiedUser()
+          && hasParentUserAtomic(userId)
+          && isValidWorkspaceSummary(incoming(), userId)
+          && hasValidCreateTimestamps(incoming());
+        allow update: if isVerifiedUser()
+          && hasParentUser(userId)
+          && isValidWorkspaceSummary(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming(), existing())
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['settings', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['attendance', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['activeNoteId', 'xp', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['activePracticeTitle', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'questionsSolved', 'overallAccuracy', 'streakDays', 'xp',
+              'activeNoteId', 'activePracticeTitle', 'seeded', 'settings',
+              'attendance', 'latestResult', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedUser() && hasParentUser(userId);
+      }
+
+      match /assignments/{assignmentId} {
+        allow get: if isValidId(assignmentId) && hasParentUser(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(assignmentId)
+          && isVerifiedUser()
+          && hasParentUserAtomic(userId)
+          && isValidAssignment(incoming(), userId)
+          && hasValidCreateTimestamps(incoming());
+        allow update: if isValidId(assignmentId)
+          && isVerifiedUser()
+          && hasParentUser(userId)
+          && isValidAssignment(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming(), existing())
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'subjectCode', 'subjectLabel', 'priority', 'dueLabel', 'status', 'updatedAt'])
+          );
+        allow delete: if isValidId(assignmentId) && isVerifiedUser() && hasParentUser(userId);
+      }
+
+      match /plannerEvents/{eventId} {
+        allow get: if isValidId(eventId) && hasParentUser(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(eventId)
+          && isVerifiedUser()
+          && hasParentUserAtomic(userId)
+          && isValidPlannerEvent(incoming(), userId)
+          && hasValidCreateTimestamps(incoming());
+        allow update: if isValidId(eventId)
+          && isVerifiedUser()
+          && hasParentUser(userId)
+          && isValidPlannerEvent(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming(), existing())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['day', 'title', 'shortLabel', 'type', 'updatedAt']);
+        allow delete: if isValidId(eventId) && isVerifiedUser() && hasParentUser(userId);
+      }
+
+      match /goals/{goalId} {
+        allow get: if isValidId(goalId) && hasParentUser(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(goalId)
+          && isVerifiedUser()
+          && hasParentUserAtomic(userId)
+          && isValidStudyGoal(incoming(), userId)
+          && hasValidCreateTimestamps(incoming());
+        allow update: if isValidId(goalId)
+          && isVerifiedUser()
+          && hasParentUser(userId)
+          && isValidStudyGoal(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming(), existing())
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'cadence', 'completed', 'updatedAt'])
+          );
+        allow delete: if isValidId(goalId) && isVerifiedUser() && hasParentUser(userId);
+      }
+
+      match /notes/{noteId} {
+        allow get: if isValidId(noteId) && hasParentUser(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(noteId)
+          && isVerifiedUser()
+          && hasParentUserAtomic(userId)
+          && isValidNoteDocument(incoming(), userId)
+          && hasValidCreateTimestamps(incoming());
+        allow update: if isValidId(noteId)
+          && isVerifiedUser()
+          && hasParentUser(userId)
+          && isValidNoteDocument(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming(), existing())
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subtitle', 'subject', 'readTimeMinutes', 'executiveSummary',
+            'summaryHighlights', 'keyPoints', 'formulas', 'flashcards', 'quiz', 'updatedAt'
+          ]);
+        allow delete: if isValidId(noteId) && isVerifiedUser() && hasParentUser(userId);
+      }
+
+      match /practiceSets/{setId} {
+        allow get: if isValidId(setId) && hasParentUser(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(setId)
+          && isVerifiedUser()
+          && hasParentUserAtomic(userId)
+          && isValidPracticeSet(incoming(), userId)
+          && hasValidCreateTimestamps(incoming());
+        allow update: if isValidId(setId)
+          && isVerifiedUser()
+          && hasParentUser(userId)
+          && isValidPracticeSet(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming(), existing())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['accuracy', 'questions', 'updatedAt']);
+        allow delete: if isValidId(setId) && isVerifiedUser() && hasParentUser(userId);
+      }
+
+      match /mockTests/{mockId} {
+        allow get: if isValidId(mockId) && hasParentUser(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(mockId)
+          && isVerifiedUser()
+          && hasParentUserAtomic(userId)
+          && isValidMockTest(incoming(), userId)
+          && hasValidCreateTimestamps(incoming());
+        allow update: if isValidId(mockId)
+          && isVerifiedUser()
+          && hasParentUser(userId)
+          && isValidMockTest(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming(), existing())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['difficulty', 'score', 'timeTaken', 'completedDate', 'updatedAt']);
+        allow delete: if isValidId(mockId) && isVerifiedUser() && hasParentUser(userId);
+      }
+
+      match /chatMessages/{messageId} {
+        allow get: if isValidId(messageId) && hasParentUser(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(messageId)
+          && isVerifiedUser()
+          && hasParentUserAtomic(userId)
+          && isValidChatMessage(incoming(), userId)
+          && hasValidCreateTimestamps(incoming());
+        allow update: if false;
+        allow delete: if isValidId(messageId) && isVerifiedUser() && hasParentUser(userId);
+      }
+    }
+
+    // 5. Public Campus Leaderboard (No PII)
+    match /leaderboard/{entryId} {
+      allow get: if isValidId(entryId) && isSignedIn() && existing().isPublic == true;
+      allow list: if isSignedIn() && existing().isPublic == true;
+      allow create: if isValidId(entryId)
+        && isVerifiedUser()
+        && isOwner(entryId)
+        && isValidLeaderboardEntry(incoming(), entryId)
+        && hasValidCreateTimestamps(incoming());
+      allow update: if isValidId(entryId)
+        && isVerifiedUser()
+        && isOwner(entryId)
+        && isValidLeaderboardEntry(incoming(), entryId)
+        && hasValidUpdateTimestamps(incoming(), existing())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'academicTag', 'xp', 'streakDays', 'isPublic', 'updatedAt']);
+      allow delete: if isValidId(entryId) && isVerifiedUser() && isOwner(entryId);
+    }
+  }
+}
