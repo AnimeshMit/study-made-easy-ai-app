@@ -1,6 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { streamAIChat } from '../lib/aiStream';
 import { PageId } from '../types';
+
+interface FloatingMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+}
 
 const PAGE_CONTEXT: Record<
   PageId,
@@ -99,42 +106,70 @@ const PAGE_CONTEXT: Record<
 };
 
 export const FloatingAI: React.FC = () => {
-  const { page, state, notifications } = useApp();
+  const { page, state, notifications, navigate } = useApp();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
-  const [reply, setReply] = useState<string | null>(null);
+  const [thread, setThread] = useState<FloatingMessage[]>([]);
+  const [streamingText, setStreamingText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const cfg = PAGE_CONTEXT[page];
+
+  useEffect(() => {
+    if (open) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }, [open, thread.length, streamingText, loading]);
+
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
 
   const askGemini = async (promptText: string) => {
     const trimmed = promptText.trim();
     if (!trimmed || loading) return;
+
+    const nextThread: FloatingMessage[] = [
+      ...thread,
+      { id: `f-u-${Date.now()}`, role: 'user', content: trimmed },
+    ];
+    setThread(nextThread);
     setLoading(true);
     setError(null);
-    setReply(null);
+    setStreamingText('');
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
-      const res = await fetch('/api/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [{ role: 'user', content: trimmed }],
+      const reply = await streamAIChat(
+        {
+          messages: nextThread.map((m) => ({ role: m.role, content: m.content })),
           context: {
             page: cfg.label,
             studentName: state.profile.name,
             semester: state.profile.semester,
             subjects: state.attendance.map((s) => `${s.code} ${s.name}`),
           },
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'AI service returned an error.');
-      }
-      setReply(data.reply);
+        },
+        (accumulated) => {
+          setStreamingText(accumulated);
+        },
+        controller.signal
+      );
+
+      setStreamingText('');
+      setThread([
+        ...nextThread,
+        { id: `f-a-${Date.now()}`, role: 'assistant', content: reply },
+      ]);
     } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+      setStreamingText('');
       setError(err instanceof Error ? err.message : 'Unable to reach AI Tutor.');
     } finally {
       setLoading(false);
@@ -146,7 +181,7 @@ export const FloatingAI: React.FC = () => {
     if (!input.trim()) return;
     const q = input;
     setInput('');
-    askGemini(q);
+    void askGemini(q);
   };
 
   return (
@@ -166,6 +201,21 @@ export const FloatingAI: React.FC = () => {
               </div>
             </div>
             <div className="flex items-center gap-1 shrink-0">
+              {thread.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    abortRef.current?.abort();
+                    setThread([]);
+                    setStreamingText('');
+                    setError(null);
+                  }}
+                  aria-label="Clear quick chat"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[16px]">delete_sweep</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -194,7 +244,7 @@ export const FloatingAI: React.FC = () => {
                 <button
                   key={chip}
                   type="button"
-                  onClick={() => askGemini(chip)}
+                  onClick={() => void askGemini(chip)}
                   disabled={loading}
                   className="px-3 py-1.5 rounded-full bg-light-primary-container/80 dark:bg-dark-primary-container/80 text-light-on-primary-container dark:text-dark-primary-container text-[11px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
                 >
@@ -203,7 +253,30 @@ export const FloatingAI: React.FC = () => {
               ))}
             </div>
 
-            {loading && (
+            {thread.map((msg) =>
+              msg.role === 'user' ? (
+                <div key={msg.id} className="flex justify-end">
+                  <div className="max-w-[85%] px-3 py-2 rounded-lg bg-gradient-to-r from-royal-blue to-purple-violet text-white text-[13px] whitespace-pre-wrap">
+                    {msg.content}
+                  </div>
+                </div>
+              ) : (
+                <div
+                  key={msg.id}
+                  className="p-3 rounded-lg bg-light-primary-container/50 dark:bg-dark-primary-container/40 text-[13px] text-light-on-surface dark:text-dark-on-surface whitespace-pre-wrap leading-relaxed"
+                >
+                  {msg.content}
+                </div>
+              )
+            )}
+
+            {streamingText && (
+              <div className="p-3 rounded-lg bg-light-primary-container/50 dark:bg-dark-primary-container/40 text-[13px] text-light-on-surface dark:text-dark-on-surface whitespace-pre-wrap leading-relaxed">
+                {streamingText}
+              </div>
+            )}
+
+            {loading && !streamingText && (
               <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container text-[13px] flex items-center gap-2 text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 <span className="w-2 h-2 rounded-full bg-royal-blue animate-pulse" />
                 <span>Thinking with Gemini AI...</span>
@@ -216,11 +289,20 @@ export const FloatingAI: React.FC = () => {
               </div>
             )}
 
-            {reply && (
-              <div className="p-3 rounded-lg bg-light-primary-container/50 dark:bg-dark-primary-container/40 text-[13px] text-light-on-surface dark:text-dark-on-surface whitespace-pre-wrap leading-relaxed">
-                {reply}
-              </div>
+            {page !== 'ai-assistant' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  navigate('ai-assistant', { aiTab: 'chat' });
+                }}
+                className="text-[11px] font-semibold text-royal-blue dark:text-dark-primary hover:underline"
+              >
+                Open Full AI Study Assistant →
+              </button>
             )}
+
+            <div ref={bottomRef} />
           </div>
 
           <form

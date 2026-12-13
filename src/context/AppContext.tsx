@@ -115,6 +115,7 @@ export interface NavigateOptions {
   aiTab?: 'chat' | 'doubt' | 'insights';
   aiPrefill?: string;
   practiceTab?: 'generator' | 'session';
+  practiceTopic?: string;
   mockTab?: 'catalog' | 'live';
 }
 

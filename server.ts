@@ -1,18 +1,43 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import express, { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+
+dotenv.config({ path: '.env.local' });
+dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const MODEL_NAME = 'gemini-4-hydrogen';
 
+function resolveGeminiApiKey(): string | undefined {
+  const candidates = [
+    process.env.GEMINI_API_KEY,
+    process.env.GOOGLE_API_KEY,
+    process.env.API_KEY,
+  ];
+  for (const raw of candidates) {
+    const cleaned = raw?.trim().replace(/^["']|["']$/g, '');
+    if (cleaned && cleaned !== 'MY_GEMINI_API_KEY' && cleaned !== 'undefined' && cleaned !== 'null') {
+      return cleaned;
+    }
+  }
+  return undefined;
+}
+
+class MissingApiKeyError extends Error {
+  constructor() {
+    super('GEMINI_API_KEY is not set. Please check your key in the Settings > Secrets panel.');
+    this.name = 'MissingApiKeyError';
+  }
+}
+
 function getAIClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-    throw new Error('GEMINI_API_KEY is missing. Please configure it in the Secrets panel.');
+  const apiKey = resolveGeminiApiKey();
+  if (!apiKey) {
+    throw new MissingApiKeyError();
   }
   return new GoogleGenAI({
     apiKey,
@@ -24,21 +49,84 @@ function getAIClient(): GoogleGenAI {
   });
 }
 
+async function withRetry<T>(fn: () => Promise<T>, maxRetries = 2): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (err: unknown) {
+      lastError = err;
+      if (err instanceof MissingApiKeyError) throw err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const isNonRetryable = /API_KEY_INVALID|API key not valid|PERMISSION_DENIED|INVALID_ARGUMENT|NOT_FOUND|\b(400|401|403|404)\b/i.test(
+        msg
+      );
+      if (isNonRetryable || attempt === maxRetries) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 450 * Math.pow(2, attempt)));
+    }
+  }
+  throw lastError;
+}
+
+function safeParseJson<T>(raw: string | undefined, fallbackMsg: string): T {
+  const trimmed = (raw ?? '').trim();
+  const stripped = trimmed
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  if (!stripped) {
+    throw new Error(fallbackMsg);
+  }
+  return JSON.parse(stripped) as T;
+}
+
+function mapAIError(err: unknown, fallback: string): { status: number; message: string } {
+  if (err instanceof MissingApiKeyError) {
+    return { status: 503, message: err.message };
+  }
+  const rawMessage = err instanceof Error ? err.message : fallback;
+  if (/API_KEY_INVALID|API key not valid|PERMISSION_DENIED|\b403\b/i.test(rawMessage)) {
+    return {
+      status: 403,
+      message: 'Gemini API key was rejected. Please verify GEMINI_API_KEY in the Settings > Secrets panel.',
+    };
+  }
+  if (/RESOURCE_EXHAUSTED|\b429\b/i.test(rawMessage)) {
+    return {
+      status: 429,
+      message: 'Gemini API quota reached. Please wait a moment or configure a billing-enabled key in Settings > Secrets.',
+    };
+  }
+  if (/NOT_FOUND|\b404\b/i.test(rawMessage)) {
+    return {
+      status: 502,
+      message: `Requested Gemini model (${MODEL_NAME}) was not found or is unavailable.`,
+    };
+  }
+  return { status: 500, message: rawMessage || fallback };
+}
+
+function sendAIError(res: Response, err: unknown, fallback: string) {
+  const { status, message } = mapAIError(err, fallback);
+  res.status(status).json({ error: message });
+}
+
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
 
   app.use(express.json({ limit: '25mb' }));
 
-  // Health check
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok' });
   });
 
-  // 1. General AI Study Assistant & Context-Aware Floating Chat
+  // 1. General AI Study Assistant & Context-Aware Floating Chat (supports SSE streaming & attachments)
   app.post('/api/ai/chat', async (req: Request, res: Response) => {
     try {
-      const { messages, context } = req.body as {
+      const { messages, context, attachment, stream } = req.body as {
         messages: Array<{ role: 'user' | 'assistant'; content: string }>;
         context?: {
           page?: string;
@@ -46,6 +134,12 @@ async function startServer() {
           semester?: string;
           subjects?: string[];
         };
+        attachment?: {
+          name: string;
+          mimeType: string;
+          base64: string;
+        };
+        stream?: boolean;
       };
 
       if (!Array.isArray(messages) || messages.length === 0) {
@@ -59,20 +153,81 @@ Current screen context: ${context?.page || 'AI Study Assistant'}.
 Active subjects: ${(context?.subjects || ['Data Structures (CS-301)', 'Operating Systems (CS-302)', 'Database Management Systems (CS-303)', 'Computer Networks (CS-304)']).join(', ')}.
 Give clear, structured, academically rigorous explanations. Use clean formatting with bullet points, formulas, or concise code snippets when helpful. Never invent fake citations.`;
 
-      const contents = messages.map((m) => ({
-        role: m.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: m.content }],
-      }));
-
-      const response = await ai.models.generateContent({
-        model: MODEL_NAME,
-        contents,
-        config: {
-          systemInstruction,
-        },
+      const contents = messages.map((m, index) => {
+        const parts: Array<{ text?: string; inlineData?: { data: string; mimeType: string } }> = [];
+        if (
+          index === messages.length - 1 &&
+          m.role === 'user' &&
+          attachment?.base64 &&
+          attachment?.mimeType
+        ) {
+          parts.push({
+            inlineData: {
+              data: attachment.base64,
+              mimeType: attachment.mimeType,
+            },
+          });
+        }
+        parts.push({ text: m.content });
+        return {
+          role: m.role === 'assistant' ? 'model' : 'user',
+          parts,
+        };
       });
 
-      const reply = response.text;
+      if (stream) {
+        const streamResp = await withRetry(() =>
+          ai.models.generateContentStream({
+            model: MODEL_NAME,
+            contents,
+            config: {
+              systemInstruction,
+              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            },
+          })
+        );
+
+        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, no-transform');
+        res.setHeader('Connection', 'keep-alive');
+        res.flushHeaders?.();
+
+        let emitted = false;
+        try {
+          for await (const chunk of streamResp) {
+            const delta = chunk.text;
+            if (delta) {
+              emitted = true;
+              res.write(`data: ${JSON.stringify({ delta })}\n\n`);
+            }
+          }
+          if (!emitted) {
+            res.write(
+              `data: ${JSON.stringify({ error: 'AI returned an empty response. Please try again.' })}\n\n`
+            );
+          } else {
+            res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+          }
+        } catch (streamErr: unknown) {
+          const { message } = mapAIError(streamErr, 'Streaming interrupted.');
+          res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
+        }
+        res.end();
+        return;
+      }
+
+      const response = await withRetry(() =>
+        ai.models.generateContent({
+          model: MODEL_NAME,
+          contents,
+          config: {
+            systemInstruction,
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          },
+        })
+      );
+
+      const reply = response.text?.trim();
       if (!reply) {
         res.status(502).json({ error: 'AI returned an empty response. Please try again.' });
         return;
@@ -80,8 +235,7 @@ Give clear, structured, academically rigorous explanations. Use clean formatting
 
       res.json({ reply });
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to generate AI response.';
-      res.status(500).json({ error: message });
+      sendAIError(res, err, 'Failed to generate AI response.');
     }
   });
 
@@ -97,8 +251,8 @@ Give clear, structured, academically rigorous explanations. Use clean formatting
         imageMimeType?: string;
       };
 
-      if (!question?.trim()) {
-        res.status(400).json({ error: 'Please enter your doubt or question.' });
+      if (!question?.trim() && !imageBase64) {
+        res.status(400).json({ error: 'Please enter your doubt or attach a question image.' });
         return;
       }
 
@@ -119,41 +273,42 @@ Give clear, structured, academically rigorous explanations. Use clean formatting
 Subject: ${subject || 'Computer Science'}
 Chapter / Topic: ${chapter || 'General'}
 Requested Explanation Level: ${difficulty || 'Intermediate'}
-Question: ${question}`,
+Question: ${question || 'Solve the attached problem image step by step.'}`,
       });
 
-      const response = await ai.models.generateContent({
-        model: MODEL_NAME,
-        contents: [{ role: 'user', parts }],
-        config: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              title: { type: Type.STRING },
-              summary: { type: Type.STRING },
-              stepByStep: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
+      const response = await withRetry(() =>
+        ai.models.generateContent({
+          model: MODEL_NAME,
+          contents: [{ role: 'user', parts }],
+          config: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                title: { type: Type.STRING },
+                summary: { type: Type.STRING },
+                stepByStep: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                },
+                keyFormulaOrRule: { type: Type.STRING },
+                codeExample: { type: Type.STRING },
+                diagramConcept: { type: Type.STRING },
+                relatedTopics: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                },
               },
-              keyFormulaOrRule: { type: Type.STRING },
-              codeExample: { type: Type.STRING },
-              diagramConcept: { type: Type.STRING },
-              relatedTopics: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
-              },
+              required: ['title', 'summary', 'stepByStep', 'keyFormulaOrRule', 'diagramConcept', 'relatedTopics'],
             },
-            required: ['title', 'summary', 'stepByStep', 'keyFormulaOrRule', 'diagramConcept', 'relatedTopics'],
           },
-        },
-      });
+        })
+      );
 
-      const parsed = JSON.parse(response.text || '{}');
+      const parsed = safeParseJson(response.text, 'AI returned an invalid doubt solution.');
       res.json(parsed);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to solve doubt.';
-      res.status(500).json({ error: message });
+      sendAIError(res, err, 'Failed to solve doubt.');
     }
   });
 
@@ -184,46 +339,47 @@ Rules:
 - correctIndex MUST be an integer 0, 1, 2, or 3 corresponding to the exact right option.
 - Provide a short helpful hint and a thorough explanation for why the correct option is right.`;
 
-      const response = await ai.models.generateContent({
-        model: MODEL_NAME,
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              setTitle: { type: Type.STRING },
-              questions: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    id: { type: Type.STRING },
-                    prompt: { type: Type.STRING },
-                    options: {
-                      type: Type.ARRAY,
-                      items: { type: Type.STRING },
+      const response = await withRetry(() =>
+        ai.models.generateContent({
+          model: MODEL_NAME,
+          contents: prompt,
+          config: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                setTitle: { type: Type.STRING },
+                questions: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      id: { type: Type.STRING },
+                      prompt: { type: Type.STRING },
+                      options: {
+                        type: Type.ARRAY,
+                        items: { type: Type.STRING },
+                      },
+                      correctIndex: { type: Type.INTEGER },
+                      hint: { type: Type.STRING },
+                      explanation: { type: Type.STRING },
+                      difficulty: { type: Type.STRING },
+                      topicTag: { type: Type.STRING },
                     },
-                    correctIndex: { type: Type.INTEGER },
-                    hint: { type: Type.STRING },
-                    explanation: { type: Type.STRING },
-                    difficulty: { type: Type.STRING },
-                    topicTag: { type: Type.STRING },
+                    required: ['id', 'prompt', 'options', 'correctIndex', 'hint', 'explanation', 'difficulty', 'topicTag'],
                   },
-                  required: ['id', 'prompt', 'options', 'correctIndex', 'hint', 'explanation', 'difficulty', 'topicTag'],
                 },
               },
+              required: ['setTitle', 'questions'],
             },
-            required: ['setTitle', 'questions'],
           },
-        },
-      });
+        })
+      );
 
-      const parsed = JSON.parse(response.text || '{}');
+      const parsed = safeParseJson(response.text, 'AI returned invalid practice questions.');
       res.json(parsed);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to generate practice questions.';
-      res.status(500).json({ error: message });
+      sendAIError(res, err, 'Failed to generate practice questions.');
     }
   });
 
@@ -269,99 +425,99 @@ Generate:
 5. 5 multiple-choice quiz questions (4 options each, correctIndex 0-3, and explanation).`,
       });
 
-      const response = await ai.models.generateContent({
-        model: MODEL_NAME,
-        contents: [{ role: 'user', parts }],
-        config: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              title: { type: Type.STRING },
-              subject: { type: Type.STRING },
-              readTimeMinutes: { type: Type.INTEGER },
-              executiveSummary: { type: Type.STRING },
-              summaryHighlights: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
-              },
-              keyPoints: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    tag: { type: Type.STRING },
-                    heading: { type: Type.STRING },
-                    detail: { type: Type.STRING },
-                  },
-                  required: ['tag', 'heading', 'detail'],
+      const response = await withRetry(() =>
+        ai.models.generateContent({
+          model: MODEL_NAME,
+          contents: [{ role: 'user', parts }],
+          config: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                title: { type: Type.STRING },
+                subject: { type: Type.STRING },
+                readTimeMinutes: { type: Type.INTEGER },
+                executiveSummary: { type: Type.STRING },
+                summaryHighlights: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
                 },
-              },
-              formulas: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    name: { type: Type.STRING },
-                    expression: { type: Type.STRING },
-                    notes: { type: Type.STRING },
-                  },
-                  required: ['name', 'expression', 'notes'],
-                },
-              },
-              flashcards: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    front: { type: Type.STRING },
-                    back: { type: Type.STRING },
-                    tag: { type: Type.STRING },
-                  },
-                  required: ['front', 'back', 'tag'],
-                },
-              },
-              quiz: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    prompt: { type: Type.STRING },
-                    options: {
-                      type: Type.ARRAY,
-                      items: { type: Type.STRING },
+                keyPoints: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      tag: { type: Type.STRING },
+                      heading: { type: Type.STRING },
+                      detail: { type: Type.STRING },
                     },
-                    correctIndex: { type: Type.INTEGER },
-                    explanation: { type: Type.STRING },
+                    required: ['tag', 'heading', 'detail'],
                   },
-                  required: ['prompt', 'options', 'correctIndex', 'explanation'],
+                },
+                formulas: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      name: { type: Type.STRING },
+                      expression: { type: Type.STRING },
+                      notes: { type: Type.STRING },
+                    },
+                    required: ['name', 'expression', 'notes'],
+                  },
+                },
+                flashcards: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      front: { type: Type.STRING },
+                      back: { type: Type.STRING },
+                      tag: { type: Type.STRING },
+                    },
+                    required: ['front', 'back', 'tag'],
+                  },
+                },
+                quiz: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      prompt: { type: Type.STRING },
+                      options: {
+                        type: Type.ARRAY,
+                        items: { type: Type.STRING },
+                      },
+                      correctIndex: { type: Type.INTEGER },
+                      explanation: { type: Type.STRING },
+                    },
+                    required: ['prompt', 'options', 'correctIndex', 'explanation'],
+                  },
                 },
               },
+              required: [
+                'title',
+                'subject',
+                'readTimeMinutes',
+                'executiveSummary',
+                'summaryHighlights',
+                'keyPoints',
+                'formulas',
+                'flashcards',
+                'quiz',
+              ],
             },
-            required: [
-              'title',
-              'subject',
-              'readTimeMinutes',
-              'executiveSummary',
-              'summaryHighlights',
-              'keyPoints',
-              'formulas',
-              'flashcards',
-              'quiz',
-            ],
           },
-        },
-      });
+        })
+      );
 
-      const parsed = JSON.parse(response.text || '{}');
+      const parsed = safeParseJson(response.text, 'AI returned an invalid document analysis.');
       res.json(parsed);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to analyze document.';
-      res.status(500).json({ error: message });
+      sendAIError(res, err, 'Failed to analyze document.');
     }
   });
 
-  // Vite middleware for dev, static dist for prod
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

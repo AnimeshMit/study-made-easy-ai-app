@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppShell } from '../components/AppShell';
 import { useApp } from '../context/AppContext';
+import { streamAIChat } from '../lib/aiStream';
 
 interface DoubtSolution {
   title: string;
@@ -10,6 +11,12 @@ interface DoubtSolution {
   codeExample?: string;
   diagramConcept: string;
   relatedTopics: string[];
+}
+
+interface ChatAttachment {
+  name: string;
+  mimeType: string;
+  base64: string;
 }
 
 const DEFAULT_DOUBT_RESULT: DoubtSolution = {
@@ -29,16 +36,34 @@ double fringeWidth(double lambda, double D, double d) {
   relatedTopics: ['Fraunhofer Diffraction', 'Thin Film Interference'],
 };
 
-const QUICK_PROMPTS = [
-  'Explain this topic',
-  'Summarize my notes',
-  'Generate MCQs',
-  'Generate Flashcards',
-  'Solve this numerical',
-  'Help me prepare for exams',
-  'Create a study timetable',
-  'Explain this code',
-  'Show important formulas',
+const QUICK_PROMPTS: Array<{ label: string; autoSendPrompt?: string; prefix?: string }> = [
+  { label: 'Explain this topic', prefix: 'Explain this topic: ' },
+  {
+    label: 'Summarize my notes',
+    autoSendPrompt: 'Summarize the key high-yield concepts and formulas from my active lecture notes.',
+  },
+  {
+    label: 'Generate MCQs',
+    autoSendPrompt: 'Generate 5 exam-style MCQs with answers and brief explanations for my Semester 5 subjects.',
+  },
+  {
+    label: 'Generate Flashcards',
+    autoSendPrompt: 'Create 6 concise Q&A revision flashcards for my upcoming exams.',
+  },
+  { label: 'Solve this numerical', prefix: 'Solve this numerical step by step: ' },
+  {
+    label: 'Help me prepare for exams',
+    autoSendPrompt: 'Build a focused exam preparation strategy for my upcoming Semester 5 mid-terms and weak topics.',
+  },
+  {
+    label: 'Create a study timetable',
+    autoSendPrompt: 'Create a realistic 4-day study timetable covering my active subjects and assignments.',
+  },
+  { label: 'Explain this code', prefix: 'Explain this code and its time/space complexity:\n' },
+  {
+    label: 'Show important formulas',
+    autoSendPrompt: 'List the most important formulas, laws, and complexity bounds I must memorize for my active subjects.',
+  },
 ];
 
 const DOUBT_CHIPS = [
@@ -76,6 +101,18 @@ function renderFormattedContent(text: string) {
   return elements;
 }
 
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      resolve(result.includes(',') ? result.split(',')[1] : result);
+    };
+    reader.onerror = () => reject(new Error('Could not read selected file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
 export const AIAssistantPage: React.FC = () => {
   const {
     state,
@@ -89,21 +126,39 @@ export const AIAssistantPage: React.FC = () => {
   const [tab, setTab] = useState<'chat' | 'doubt' | 'insights'>('chat');
   const [chatCleared, setChatCleared] = useState(false);
   const [input, setInput] = useState('');
+  const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
   const [chatLoading, setChatLoading] = useState(false);
+  const [streamingReply, setStreamingReply] = useState('');
   const [chatError, setChatError] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
 
   // Doubt tab state
+  const subjectOptions = useMemo(() => {
+    const base = [
+      'Physics BS-PH101',
+      'Mathematics-I BS-M101',
+      'Basic Electrical ES-EE101',
+      'Data Structures CS-301',
+      'Operating Systems CS-302',
+    ];
+    const fromAttendance = state.attendance.map((s) => `${s.name} ${s.code}`);
+    return Array.from(new Set([...fromAttendance, ...base]));
+  }, [state.attendance]);
+
   const [subject, setSubject] = useState('Physics BS-PH101');
   const [chapter, setChapter] = useState('Wave Optics');
   const [difficulty, setDifficulty] = useState('Medium');
   const [doubtInput, setDoubtInput] = useState('');
+  const [doubtImage, setDoubtImage] = useState<ChatAttachment | null>(null);
   const [doubtLoading, setDoubtLoading] = useState(false);
   const [doubtError, setDoubtError] = useState<string | null>(null);
   const [doubtSolution, setDoubtSolution] = useState<DoubtSolution>(DEFAULT_DOUBT_RESULT);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const doubtFileInputRef = useRef<HTMLInputElement | null>(null);
   const chatInputRef = useRef<HTMLInputElement | null>(null);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (navOptions.aiTab) {
@@ -114,17 +169,43 @@ export const AIAssistantPage: React.FC = () => {
       setChatCleared(false);
       setInput(navOptions.aiPrefill);
       clearNavOptions();
+      window.setTimeout(() => chatInputRef.current?.focus(), 0);
     } else if (navOptions.aiTab) {
       clearNavOptions();
     }
   }, [navOptions, clearNavOptions]);
 
+  useEffect(() => {
+    if (tab === 'chat' && !chatCleared) {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }, [tab, chatCleared, state.chatMessages.length, streamingReply, chatLoading]);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  const activeNote = useMemo(
+    () => state.notes.find((n) => n.id === state.activeNoteId) || state.notes[0],
+    [state.notes, state.activeNoteId]
+  );
+
   const sendChatMessage = async (textOverride?: string, regenerateHistory?: typeof state.chatMessages) => {
-    const content = (textOverride ?? input).trim();
+    const rawContent = (textOverride ?? input).trim();
+    const activeAttachment = regenerateHistory ? null : attachment;
+    const content =
+      rawContent || (activeAttachment ? `Please review the attached file (${activeAttachment.name}).` : '');
     if (!content || chatLoading) return;
 
     setChatCleared(false);
     setChatError(null);
+    setStreamingReply('');
+
+    const displayContent = activeAttachment
+      ? `${content}\n[Attached: ${activeAttachment.name}]`
+      : content;
 
     const historyToSend = regenerateHistory
       ? regenerateHistory
@@ -133,7 +214,7 @@ export const AIAssistantPage: React.FC = () => {
           {
             id: `msg-${Date.now()}`,
             role: 'user' as const,
-            content,
+            content: displayContent,
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           },
         ];
@@ -141,36 +222,53 @@ export const AIAssistantPage: React.FC = () => {
     if (!regenerateHistory) {
       setChatMessages(historyToSend);
       setInput('');
+      setAttachment(null);
     }
+
     setChatLoading(true);
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     try {
-      const res = await fetch('/api/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: historyToSend.map((m) => ({ role: m.role, content: m.content })),
+      const apiMessages = historyToSend.map((m, idx) => ({
+        role: m.role,
+        content:
+          idx === historyToSend.length - 1 && !regenerateHistory && activeNote && /notes/i.test(content)
+            ? `${m.content}\n\nActive Lecture Note Context (${activeNote.title} — ${activeNote.subject}):\n${activeNote.executiveSummary}`
+            : m.content,
+      }));
+
+      const reply = await streamAIChat(
+        {
+          messages: apiMessages,
           context: {
             page: 'AI Study Assistant',
             studentName: state.profile.name,
             semester: state.profile.semester,
             subjects: state.attendance.map((s) => `${s.code} ${s.name}`),
           },
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Gemini AI request failed.');
+          attachment: activeAttachment || undefined,
+        },
+        (accumulated) => {
+          setStreamingReply(accumulated);
+        },
+        controller.signal
+      );
 
+      setStreamingReply('');
       setChatMessages([
         ...historyToSend,
         {
           id: `msg-ai-${Date.now()}`,
           role: 'assistant',
-          content: data.reply,
+          content: reply,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
     } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+      setStreamingReply('');
       setChatError(err instanceof Error ? err.message : 'Could not get response from Gemini AI.');
     } finally {
       setChatLoading(false);
@@ -183,7 +281,7 @@ export const AIAssistantPage: React.FC = () => {
     const actualIdx = state.chatMessages.length - 1 - lastUserIdx;
     const truncated = state.chatMessages.slice(0, actualIdx + 1);
     setChatMessages(truncated);
-    sendChatMessage(truncated[actualIdx].content, truncated);
+    void sendChatMessage(truncated[actualIdx].content, truncated);
   };
 
   const handleCopy = async (content: string) => {
@@ -197,16 +295,59 @@ export const AIAssistantPage: React.FC = () => {
 
   const handleFileAttach = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+
+    const isBinarySupported =
+      file.type.startsWith('image/') ||
+      file.type === 'application/pdf' ||
+      file.name.toLowerCase().endsWith('.pdf');
+
+    if (isBinarySupported) {
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('Please attach a file smaller than 10 MB.', 'error');
+        return;
+      }
+      try {
+        const base64 = await readFileAsBase64(file);
+        const mimeType = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png');
+        setAttachment({ name: file.name, mimeType, base64 });
+        showToast(`Attached "${file.name}" — ready to send`, 'info');
+      } catch {
+        showToast('Could not read attached file', 'error');
+      }
+      return;
+    }
+
     try {
       const text = await file.text();
-      const snippet = text.slice(0, 1200);
-      setInput((prev) => `${prev ? prev + '\n' : ''}[Attached ${file.name}]: ${snippet}`);
+      const snippet = text.slice(0, 2000);
+      setInput((prev) => `${prev ? prev + '\n' : ''}[Attached ${file.name}]:\n${snippet}`);
       showToast(`Attached "${file.name}" to prompt`, 'info');
+      chatInputRef.current?.focus();
     } catch {
       showToast('Could not read text from attached file', 'error');
     }
+  };
+
+  const handleDoubtImageAttach = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showToast('Please choose an image file (PNG, JPG, WebP).', 'error');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      showToast('Please choose an image smaller than 8 MB.', 'error');
+      return;
+    }
+    try {
+      const base64 = await readFileAsBase64(file);
+      setDoubtImage({ name: file.name, mimeType: file.type, base64 });
+    } catch {
+      showToast('Could not read selected image.', 'error');
+    }
   };
 
   const handleVoiceInput = () => {
@@ -248,7 +389,7 @@ export const AIAssistantPage: React.FC = () => {
   const handleAskDoubt = async (e: React.FormEvent) => {
     e.preventDefault();
     const q = doubtInput.trim();
-    if (!q || doubtLoading) return;
+    if ((!q && !doubtImage) || doubtLoading) return;
     setDoubtLoading(true);
     setDoubtError(null);
     try {
@@ -260,6 +401,8 @@ export const AIAssistantPage: React.FC = () => {
           chapter,
           difficulty,
           question: q,
+          imageBase64: doubtImage?.base64,
+          imageMimeType: doubtImage?.mimeType,
         }),
       });
       const data = await res.json();
@@ -271,6 +414,17 @@ export const AIAssistantPage: React.FC = () => {
       setDoubtLoading(false);
     }
   };
+
+  const derivePracticeTopic = (msgIndex: number): string => {
+    const prevUser = [...state.chatMessages.slice(0, msgIndex)]
+      .reverse()
+      .find((m) => m.role === 'user');
+    const source = prevUser?.content || state.chatMessages[msgIndex]?.content || '';
+    const cleaned = source.replace(/\[Attached[^\]]*\]:?/gi, '').trim().split('\n')[0];
+    return cleaned.slice(0, 80) || 'Core Semester 5 Concepts';
+  };
+
+  const weakTopic = state.latestResult.weakTopics[0] || 'Transformer Equivalent Circuit';
 
   return (
     <AppShell breadcrumbGroup="AI & Study" breadcrumbCurrent="AI Study Assistant">
@@ -306,7 +460,10 @@ export const AIAssistantPage: React.FC = () => {
           {tab === 'chat' && (
             <button
               type="button"
-              onClick={() => setChatCleared((p) => !p)}
+              onClick={() => {
+                setChatError(null);
+                setChatCleared((p) => !p);
+              }}
               className="px-4 min-h-10 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface/85 dark:bg-dark-surface/85 text-xs font-semibold hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
             >
               {chatCleared ? 'Show Conversation' : 'Clear Chat'}
@@ -322,21 +479,27 @@ export const AIAssistantPage: React.FC = () => {
               <div className="flex flex-wrap gap-1.5">
                 {QUICK_PROMPTS.map((chip) => (
                   <button
-                    key={chip}
+                    key={chip.label}
                     type="button"
+                    disabled={chatLoading}
                     onClick={() => {
-                      setInput(`${chip}: `);
-                      chatInputRef.current?.focus();
+                      if (chip.autoSendPrompt) {
+                        void sendChatMessage(chip.autoSendPrompt);
+                      } else {
+                        setChatCleared(false);
+                        setInput(chip.prefix || `${chip.label}: `);
+                        window.setTimeout(() => chatInputRef.current?.focus(), 0);
+                      }
                     }}
-                    className="px-3 py-1.5 rounded-full bg-light-surface/85 dark:bg-dark-surface/85 border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium hover:border-light-primary transition-colors"
+                    className="px-3 py-1.5 rounded-full bg-light-surface/85 dark:bg-dark-surface/85 border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium hover:border-light-primary transition-colors disabled:opacity-50"
                   >
-                    {chip}
+                    {chip.label}
                   </button>
                 ))}
               </div>
 
               {/* Empty State OR Active Conversation Stream */}
-              {chatCleared || state.chatMessages.length === 0 ? (
+              {chatCleared || (state.chatMessages.length === 0 && !chatLoading && !streamingReply) ? (
                 <div className="bg-light-surface/85 dark:bg-dark-surface/85 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant rounded-2xl p-8 shadow-sm flex flex-col items-center text-center gap-6">
                   <span className="w-14 h-14 rounded-full bg-gradient-to-br from-royal-blue to-purple-violet text-white inline-flex items-center justify-center shadow-md">
                     <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
@@ -385,7 +548,7 @@ export const AIAssistantPage: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div className="bg-light-surface/85 dark:bg-dark-surface/85 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant rounded-2xl p-6 shadow-sm flex flex-col gap-5 min-h-96">
+                <div className="bg-light-surface/85 dark:bg-dark-surface/85 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant rounded-2xl p-6 shadow-sm flex flex-col gap-5 min-h-96 max-h-[620px] overflow-y-auto">
                   {state.chatMessages.map((msg, idx) =>
                     msg.role === 'user' ? (
                       <div key={msg.id} className="flex justify-end">
@@ -424,7 +587,12 @@ export const AIAssistantPage: React.FC = () => {
                             )}
                             <button
                               type="button"
-                              onClick={() => navigate('practice', { practiceTab: 'generator' })}
+                              onClick={() =>
+                                navigate('practice', {
+                                  practiceTab: 'generator',
+                                  practiceTopic: derivePracticeTopic(idx),
+                                })
+                              }
                               className="px-3 py-1.5 rounded-lg bg-light-primary-container/70 dark:bg-dark-primary-container/60 text-light-on-primary-container dark:text-white text-xs font-semibold"
                             >
                               Create 5 MCQs
@@ -435,25 +603,63 @@ export const AIAssistantPage: React.FC = () => {
                     )
                   )}
 
-                  {chatError && (
-                    <div className="p-3.5 rounded-xl bg-error-container text-on-error-container text-xs font-medium">
-                      {chatError}
+                  {streamingReply && (
+                    <div className="flex items-start gap-3">
+                      <span className="w-9 h-9 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-white inline-flex items-center justify-center shrink-0">
+                        <span className="material-symbols-outlined text-[20px] animate-pulse" aria-hidden="true">
+                          auto_awesome
+                        </span>
+                      </span>
+                      <div className="flex-1 min-w-0 flex flex-col gap-3 max-w-prose">
+                        {renderFormattedContent(streamingReply)}
+                      </div>
                     </div>
                   )}
 
-                  <div className="flex items-center gap-3 pt-1">
-                    <span className="w-8 h-8 rounded-full bg-light-secondary-container/70 dark:bg-dark-secondary-container/60 text-light-on-secondary-container dark:text-white inline-flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-[18px]">smart_toy</span>
-                    </span>
-                    <div className="px-4 py-2 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container inline-flex items-center gap-1.5">
-                      <span className={`w-2 h-2 rounded-full bg-light-primary ${chatLoading ? 'animate-ping' : 'animate-pulse'}`} />
-                      <span className="w-2 h-2 rounded-full bg-light-secondary animate-pulse" />
-                      <span className="w-2 h-2 rounded-full bg-cyan-accent animate-pulse" />
-                      <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant ml-1">
-                        {chatLoading ? 'Gemini AI is thinking...' : 'AI Tutor ready for your next prompt'}
+                  {chatLoading && !streamingReply && (
+                    <div className="flex items-center gap-3 pt-1">
+                      <span className="w-8 h-8 rounded-full bg-light-secondary-container/70 dark:bg-dark-secondary-container/60 text-light-on-secondary-container dark:text-white inline-flex items-center justify-center shrink-0">
+                        <span className="material-symbols-outlined text-[18px]">smart_toy</span>
                       </span>
+                      <div className="px-4 py-2 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container inline-flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-light-primary animate-ping" />
+                        <span className="w-2 h-2 rounded-full bg-light-secondary animate-pulse" />
+                        <span className="w-2 h-2 rounded-full bg-cyan-accent animate-pulse" />
+                        <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant ml-1">
+                          Gemini AI is thinking...
+                        </span>
+                      </div>
                     </div>
-                  </div>
+                  )}
+
+                  {chatError && (
+                    <div className="p-3.5 rounded-xl bg-error-container text-on-error-container text-xs font-medium flex flex-wrap items-center justify-between gap-2">
+                      <span>{chatError}</span>
+                      <button
+                        type="button"
+                        onClick={handleRegenerate}
+                        disabled={chatLoading}
+                        className="px-3 py-1 rounded-lg bg-white/80 dark:bg-black/30 text-on-error-container font-semibold hover:opacity-90 disabled:opacity-50"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  )}
+
+                  <div ref={chatEndRef} />
+                </div>
+              )}
+
+              {attachment && (
+                <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-light-primary-container/60 dark:bg-dark-primary-container/50 text-xs font-medium">
+                  <span className="truncate">Attached: {attachment.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAttachment(null)}
+                    className="text-light-primary dark:text-dark-primary font-semibold hover:underline shrink-0"
+                  >
+                    Remove
+                  </button>
                 </div>
               )}
 
@@ -461,21 +667,21 @@ export const AIAssistantPage: React.FC = () => {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  sendChatMessage();
+                  void sendChatMessage();
                 }}
                 className="bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant rounded-2xl p-2 shadow-md flex items-center gap-1.5"
               >
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".txt,.md,.csv,.json,.cpp,.c,.py,.js,.ts"
+                  accept=".txt,.md,.csv,.json,.cpp,.c,.py,.js,.ts,.pdf,image/*"
                   onChange={handleFileAttach}
                   className="hidden"
                 />
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  aria-label="Attach text or code file"
+                  aria-label="Attach document, code, or image"
                   className="w-10 h-10 rounded-xl text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container inline-flex items-center justify-center shrink-0"
                 >
                   <span className="material-symbols-outlined text-[20px]">attach_file</span>
@@ -502,7 +708,7 @@ export const AIAssistantPage: React.FC = () => {
                 />
                 <button
                   type="submit"
-                  disabled={chatLoading || !input.trim()}
+                  disabled={chatLoading || (!input.trim() && !attachment)}
                   className="inline-flex items-center gap-1.5 px-5 min-h-11 rounded-xl bg-gradient-to-r from-royal-blue to-purple-violet text-white text-sm font-semibold hover:opacity-95 shrink-0 disabled:opacity-50"
                 >
                   <span>Send</span>
@@ -590,26 +796,31 @@ export const AIAssistantPage: React.FC = () => {
                     onChange={(e) => setSubject(e.target.value)}
                     className="min-h-10 px-2.5 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-xs"
                   >
-                    <option>Physics BS-PH101</option>
-                    <option>Mathematics-I BS-M101</option>
-                    <option>Basic Electrical ES-EE101</option>
-                    <option>Data Structures CS-301</option>
-                    <option>Operating Systems CS-302</option>
+                    {subjectOptions.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="text-xs font-semibold">Chapter</span>
-                  <select
+                  <input
+                    type="text"
+                    list="doubt-chapter-presets"
                     value={chapter}
                     onChange={(e) => setChapter(e.target.value)}
+                    placeholder="Enter chapter..."
                     className="min-h-10 px-2.5 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-xs"
-                  >
-                    <option>Wave Optics</option>
-                    <option>Newton&apos;s Laws</option>
-                    <option>Kirchhoff&apos;s Laws</option>
-                    <option>Binary Search</option>
-                    <option>Deadlocks &amp; Paging</option>
-                  </select>
+                  />
+                  <datalist id="doubt-chapter-presets">
+                    <option value="Wave Optics" />
+                    <option value="Newton's Laws" />
+                    <option value="Kirchhoff's Laws" />
+                    <option value="Binary Search" />
+                    <option value="Deadlocks & Paging" />
+                    <option value="Dijkstra & Graphs" />
+                  </datalist>
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="text-xs font-semibold">Difficulty</span>
@@ -627,12 +838,38 @@ export const AIAssistantPage: React.FC = () => {
 
               <textarea
                 rows={4}
-                required
                 value={doubtInput}
                 onChange={(e) => setDoubtInput(e.target.value)}
                 placeholder="Type your academic doubt, paste an equation, or describe a C programming error..."
                 className="w-full p-3.5 rounded-xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-sm"
               />
+
+              <div className="flex items-center justify-between gap-2">
+                <input
+                  ref={doubtFileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleDoubtImageAttach}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => doubtFileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 min-h-9 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium hover:border-light-primary"
+                >
+                  <span className="material-symbols-outlined text-[16px]">add_photo_alternate</span>
+                  <span>{doubtImage ? 'Change Question Photo' : 'Attach Question Image'}</span>
+                </button>
+                {doubtImage && (
+                  <button
+                    type="button"
+                    onClick={() => setDoubtImage(null)}
+                    className="text-xs font-semibold text-error hover:underline truncate max-w-[160px]"
+                  >
+                    Remove {doubtImage.name}
+                  </button>
+                )}
+              </div>
 
               <div className="flex flex-wrap gap-1.5">
                 {DOUBT_CHIPS.map((c) => (
@@ -655,7 +892,7 @@ export const AIAssistantPage: React.FC = () => {
 
               <button
                 type="submit"
-                disabled={doubtLoading || !doubtInput.trim()}
+                disabled={doubtLoading || (!doubtInput.trim() && !doubtImage)}
                 className="w-full min-h-11 rounded-xl bg-gradient-to-r from-royal-blue to-purple-violet text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <span className="material-symbols-outlined text-[20px]">auto_awesome</span>
@@ -690,18 +927,32 @@ export const AIAssistantPage: React.FC = () => {
               <div className="p-4 rounded-xl border border-dashed border-light-outline dark:border-dark-outline-variant bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 text-center text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {doubtSolution.diagramConcept}
               </div>
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Related Topics:
-                </span>
-                {doubtSolution.relatedTopics.map((topic) => (
-                  <span
-                    key={topic}
-                    className="px-3 py-1 rounded-full bg-light-secondary-container/70 dark:bg-dark-secondary-container/60 text-xs font-semibold"
-                  >
-                    {topic}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Related Topics:
                   </span>
-                ))}
+                  {doubtSolution.relatedTopics.map((topic) => (
+                    <span
+                      key={topic}
+                      className="px-3 py-1 rounded-full bg-light-secondary-container/70 dark:bg-dark-secondary-container/60 text-xs font-semibold"
+                    >
+                      {topic}
+                    </span>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab('chat');
+                    setChatCleared(false);
+                    setInput(`Explain more about "${doubtSolution.title}" and give me a quick practice problem.`);
+                    window.setTimeout(() => chatInputRef.current?.focus(), 0);
+                  }}
+                  className="text-xs font-semibold text-light-primary dark:text-dark-primary hover:underline"
+                >
+                  Ask Follow-up in AI Chat →
+                </button>
               </div>
             </article>
           </section>
@@ -746,16 +997,19 @@ export const AIAssistantPage: React.FC = () => {
 
             <article className="h-full bg-light-surface/85 dark:bg-dark-surface/85 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant rounded-2xl p-6 shadow-sm flex flex-col justify-between gap-3">
               <span className="text-xs font-semibold text-error">Weak Topics</span>
-              <h3 className="text-lg font-bold">Transformer Equivalent Circuit</h3>
+              <h3 className="text-lg font-bold">{weakTopic}</h3>
               <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Accuracy 68% in ES-EE101 numericals.
+                Targeted practice &amp; step-by-step AI breakdown ready.
               </p>
               <button
                 type="button"
-                onClick={() => navigate('results')}
+                onClick={() => {
+                  setTab('chat');
+                  void sendChatMessage(`Help me master my weak topic: ${weakTopic}. Break down key intuition, formulas, and 2 solved examples.`);
+                }}
                 className="text-left text-xs font-semibold text-error hover:underline"
               >
-                Fix Weak Topic →
+                Fix Weak Topic with AI →
               </button>
             </article>
 
@@ -763,9 +1017,9 @@ export const AIAssistantPage: React.FC = () => {
               <span className="text-xs font-semibold text-[#006E2F] dark:text-[#4AE176]">
                 Daily Study Goal
               </span>
-              <h3 className="text-lg font-bold tabular-nums">25 / 30 Questions</h3>
+              <h3 className="text-lg font-bold tabular-nums">{state.questionsSolved.toLocaleString()} Solved</h3>
               <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                5 more questions to complete today&apos;s target.
+                Current streak: {state.streakDays} days · 5 more questions for today&apos;s target.
               </p>
             </article>
 
@@ -773,7 +1027,7 @@ export const AIAssistantPage: React.FC = () => {
               <span className="text-xs font-semibold text-light-primary dark:text-dark-primary">
                 Exam Readiness
               </span>
-              <h3 className="text-lg font-bold tabular-nums">86% Ready</h3>
+              <h3 className="text-lg font-bold tabular-nums">{state.overallAccuracy}% Accuracy</h3>
               <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 Projected 90%+ after 1 more Physics mock.
               </p>

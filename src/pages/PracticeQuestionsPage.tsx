@@ -36,6 +36,11 @@ export const PracticeQuestionsPage: React.FC = () => {
   useEffect(() => {
     if (navOptions.practiceTab) {
       setTab(navOptions.practiceTab);
+    }
+    if (navOptions.practiceTopic) {
+      setChapter(navOptions.practiceTopic);
+    }
+    if (navOptions.practiceTab || navOptions.practiceTopic) {
       clearNavOptions();
     }
   }, [navOptions, clearNavOptions]);
@@ -226,18 +231,22 @@ export const PracticeQuestionsPage: React.FC = () => {
                 </label>
 
                 <label className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold">Chapter</span>
-                  <select
+                  <span className="text-xs font-semibold">Chapter / Topic</span>
+                  <input
+                    type="text"
+                    list="practice-chapter-presets"
                     value={chapter}
                     onChange={(e) => setChapter(e.target.value)}
+                    placeholder="Enter chapter or topic..."
                     className="min-h-11 px-3 rounded-xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-sm"
-                  >
-                    <option>Trees, Graphs &amp; Shortest Paths</option>
-                    <option>Dynamic Programming</option>
-                    <option>CPU Scheduling &amp; Deadlocks</option>
-                    <option>Transactions &amp; Concurrency</option>
-                    <option>Wave Optics &amp; Interference</option>
-                  </select>
+                  />
+                  <datalist id="practice-chapter-presets">
+                    <option value="Trees, Graphs & Shortest Paths" />
+                    <option value="Dynamic Programming" />
+                    <option value="CPU Scheduling & Deadlocks" />
+                    <option value="Transactions & Concurrency" />
+                    <option value="Wave Optics & Interference" />
+                  </datalist>
                 </label>
 
                 <label className="flex flex-col gap-1">
